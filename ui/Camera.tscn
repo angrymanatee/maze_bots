@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://l7xlm8wv7mh8"]
+
+[ext_resource type="Script" uid="uid://dic1rshtcygbx" path="res://ui/camera.gd" id="1_bnmkg"]
+
+[node name="Camera" type="Node3D"]
+transform = Transform3D(0.70710677, -0.61237246, 0.35355335, 0, 0.49999997, 0.86602545, -0.70710677, -0.61237246, 0.35355335, 0, 0, 0)
+script = ExtResource("1_bnmkg")
+
+[node name="Pivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15)
+
+[node name="Camera3D" type="Camera3D" parent="Pivot"]
+projection = 1
+size = 20.0
