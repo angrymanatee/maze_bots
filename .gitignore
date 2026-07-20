@@ -8,5 +8,12 @@ obj/
 .idea/
 *.user
 
+# gdUnit4 test adapter - auto-generated at build time
+/gdunit4_testadapter_v5/
+
+# Claude Code - local settings and temporary worktrees (commands/ is committed)
+.claude/settings.local.json
+.claude/worktrees/
+
 # macOS
 .DS_Store

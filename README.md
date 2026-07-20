@@ -22,21 +22,36 @@ cooldown, limited ammo), and must reach a goal area within a time limit while av
 
 ### Setup
 
-1. Clone the repo and open the project in Godot.
-2. No C# solution exists yet. The first time you add a C# script, Godot will generate `MazeBots.csproj`/`MazeBots.sln` for you (or trigger it manually via **Project → Tools → C# → Create C# solution**).
+1. Clone the repo and open the project in Godot (use the **Mono** build/binary — this project uses C# scripts, and the non-Mono `godot` binary can't load them).
+2. `dotnet restore` if needed — `MazeBots.csproj`/`MazeBots.sln` already exist.
 
 ## Running the Project
 
-This is early-stage scaffolding — there is no main scene yet, so the project isn't runnable as a game. Once a main scene exists, it will be openable from the Godot editor (press **F5**) or via the Godot CLI, e.g.:
+`project.godot`'s main scene is `maps/Simple.tscn` — a small test arena (floor, four walls, a goal) with the player character already placed. Open the project in the Godot Mono editor and press **F5**, or from the terminal:
 
 ```bash
-godot-mono --path . <MainScene>.tscn
+godot-mono --path .
 ```
+
+The player is controlled with **WASD** to move, **left mouse button** for a melee attack, and **right mouse button** for a (ammo-limited) ranged attack — see [`player/controllers/ManualController.cs`](player/controllers/ManualController.cs). Controllers are swappable: attach a different `ControllerBase`-derived scene as the player's `Controller` child (e.g. a future RL-driven controller) in place of `ManualController`.
 
 Note the project uses **Jolt Physics** for 3D physics (`project.godot` → `[physics] 3d/physics_engine="Jolt Physics"`) instead of the default Godot Physics engine.
 
-A free-pan spectator camera (`ui/Camera.tscn`, ported from `battle_bots`) is already wired up, controlled with the arrow keys (`camera_up`/`camera_down`/`camera_left`/`camera_right` in `project.godot`). It isn't tied to the player yet — it's a placeholder until a follow-camera exists.
+The floor and walls in `terrain/` are `StaticBody3D`, so the player collides with them as expected.
+
+A free-pan spectator camera (`ui/Camera.tscn`, ported from `battle_bots`) is wired up, controlled with the arrow keys (`camera_up`/`camera_down`/`camera_left`/`camera_right` in `project.godot`). It isn't tied to the player yet — it's a placeholder until a follow-camera exists.
 
 ## Testing
 
-No test framework is set up yet. This is a roadmap item — battle_bots (the sibling project this repo mirrors) uses [GdUnit4](https://github.com/MikeSchulze/gdUnit4Net) for C# tests; the same approach is likely once there's code worth testing.
+Tests use [GdUnit4](https://github.com/MikeSchulze/gdUnit4Net) and live in `tests/`. The test runner requires the `GODOT_BIN` environment variable to point to the Godot binary so it can boot a headless instance for tests that use Godot nodes.
+
+**Run all tests:**
+
+```bash
+export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot
+dotnet test MazeBots.csproj
+```
+
+> If you installed Godot via Homebrew, the binary is at `/Applications/Godot_mono.app/Contents/MacOS/Godot`.
+
+See existing files in `tests/` for examples of how tests are structured.

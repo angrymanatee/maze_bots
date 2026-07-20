@@ -1,6 +1,10 @@
 [gd_scene format=3 uid="uid://csu5p2bxjpd0q"]
 
 [ext_resource type="Script" uid="uid://bdphhqjycgb7j" path="res://player/Player.cs" id="1_ulp21"]
+[ext_resource type="PackedScene" path="res://player/components/Health.tscn" id="2_health"]
+[ext_resource type="PackedScene" path="res://player/controllers/ManualController.tscn" id="3_controller"]
+[ext_resource type="PackedScene" path="res://player/attacks/BasicMeleeAttack.tscn" id="4_melee"]
+[ext_resource type="PackedScene" path="res://player/attacks/BasicRangedAttack.tscn" id="5_ranged"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_cm816"]
 height = 1.0
@@ -23,7 +27,9 @@ material = SubResource("StandardMaterial3D_y554i")
 radius = 0.2
 height = 0.5
 
-[node name="Player" type="CharacterBody3D" unique_id=1058307672]
+[node name="Player" type="CharacterBody3D" groups=["Player"] unique_id=1058307672]
+collision_layer = 2
+collision_mask = 5
 script = ExtResource("1_ulp21")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1139552939]
@@ -37,3 +43,19 @@ mesh = SubResource("CylinderMesh_cm816")
 [node name="Face" type="MeshInstance3D" parent="." unique_id=1374440553]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72682, -0.16379601)
 mesh = SubResource("CapsuleMesh_cm816")
+
+[node name="CooldownTimer" type="Timer" parent="."]
+process_callback = 0
+one_shot = true
+
+[node name="Health" parent="." instance=ExtResource("2_health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+MaxHealth = 10.0
+
+[node name="Controller" parent="." instance=ExtResource("3_controller")]
+
+[node name="BasicMeleeAttack" parent="." instance=ExtResource("4_melee")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.75)
+
+[node name="BasicRangedAttack" parent="." instance=ExtResource("5_ranged")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.75)

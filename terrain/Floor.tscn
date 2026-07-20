@@ -9,7 +9,7 @@ albedo_color = Color(0.59919906, 0.599199, 0.59919894, 1)
 material = SubResource("StandardMaterial3D_doese")
 size = Vector2(50, 50)
 
-[node name="Floor" type="Area3D" unique_id=2019905251]
+[node name="Floor" type="StaticBody3D" unique_id=2019905251]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1667211149]
 shape = SubResource("WorldBoundaryShape3D_cm816")

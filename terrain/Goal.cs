@@ -2,6 +2,8 @@ using Godot;
 using System;
 using System.ComponentModel;
 
+namespace MazeBots;
+
 public partial class Goal : Area3D
 {
     [Signal] public delegate void WinnerEventHandler(Team team);
