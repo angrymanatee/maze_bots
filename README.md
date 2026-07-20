@@ -33,7 +33,7 @@ cooldown, limited ammo), and must reach a goal area within a time limit while av
 godot-mono --path .
 ```
 
-The player is controlled with **WASD** to move, **left mouse button** for a melee attack, and **right mouse button** for a (ammo-limited) ranged attack — see [`player/controllers/ManualController.cs`](player/controllers/ManualController.cs). Controllers are swappable: attach a different `ControllerBase`-derived scene as the player's `Controller` child (e.g. a future RL-driven controller) in place of `ManualController`.
+The player is controlled with **WASD** to move, **left mouse button** for a melee attack, and **right mouse button** for a (ammo-limited) ranged attack — see [`player/controllers/ManualController.cs`](player/controllers/ManualController.cs). Movement is relative to the spectator camera's view (e.g. **A** moves toward camera-left), not world-space axes. Controllers are swappable: attach a different `ControllerBase`-derived scene as the player's `Controller` child (e.g. a future RL-driven controller) in place of `ManualController`.
 
 Note the project uses **Jolt Physics** for 3D physics (`project.godot` → `[physics] 3d/physics_engine="Jolt Physics"`) instead of the default Godot Physics engine.
 

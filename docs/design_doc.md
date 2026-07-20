@@ -8,35 +8,62 @@ Let’s design a simple game that we can build an RL agent for.
     * Eventually have PvP in that it’s a race?
 * Player moves through an obstacle course filled with traps and simple enemies.
 * Player has a basic attack in front of it to clear obstacles and battle enemies.
-    * Melee or Ranged? Both?
 * Player must get to goal within a time limit.
 
-## Player Character
+## Game
+
+### Player Character
 
 The player has a set of actions they can do.
 
-* Move
+* [X] Move
     * Full speed while not in cooldown, some fraction while in cooldown
-* Melee attack
+* [X] Melee attack
     * Has cooldown
-* Ranged attack
+* [X] Ranged attack
     * Has cooldown and ammo
 
-## Enemies
+### Enemies
 
-* Booper
+* [ ] Base Enemy
+* [ ] Booper
     * Walks directly towards hero and attacks
-* DamnBats
+* [ ] DamnBats
     * Brownian motion
 
-## Traps & Terrain
+### Traps & Terrain
 
-* Goal area
+* [X] Goal area
     * Where player is trying to go
-* Walls
+* [ ] Walls
     * Impassable terrain
-* Spikes / Lava
+* [ ] Spikes / Lava
     * Damages anyone on it
-* Pit
+* [ ] Pit
     * Player falls into pit, gets respawned at a pit respawn location
 
+### Game System
+
+* [X] Camera
+* [ ] Goal achieve signal routing
+* [ ] Points based on timer
+* [ ] RL Integration
+
+## Reinforcement Learning
+
+### Actions
+
+* [ ] Determine action space
+* [ ] Implement action taking
+
+### Observations
+
+* [ ] Determine Observation space
+    * Local map?
+    * Graph information of nearby enemies?
+    * Pointer to goal?
+    * Navigation Mesh?
+
+### RL Algorithm
+
+* [ ] Start with PPO off the shelf?
