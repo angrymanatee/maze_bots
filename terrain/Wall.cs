@@ -5,8 +5,6 @@ namespace MazeBots;
 [Tool]
 public partial class Wall : StaticBody3D
 {
-    private CollisionShape3D _collision;
-    private MeshInstance3D _mesh;
     private Vector3 _size = new Vector3(0.5f, 3.0f, 0.5f);
 
     [Export]
@@ -23,18 +21,22 @@ public partial class Wall : StaticBody3D
     override public void _Ready()
     {
         base._Ready();
-        _mesh = GetNode<MeshInstance3D>("MeshInstance3D");
-        _collision = GetNode<CollisionShape3D>("CollisionShape3D");
         ApplySize();
     }
 
     private void ApplySize()
     {
-        if (!IsNodeReady())
+        // Resolved on demand rather than cached in _Ready(): on a C# hot-reload,
+        // Godot recreates this script instance and restores Size on an
+        // already-ready node without calling _Ready() again, so cached fields
+        // would still be null here even though the child nodes exist.
+        var collision = GetNodeOrNull<CollisionShape3D>("CollisionShape3D");
+        var mesh = GetNodeOrNull<MeshInstance3D>("MeshInstance3D");
+        if (collision == null || mesh == null)
         {
             return;
         }
-        ((BoxShape3D)_collision.Shape).Size = _size;
-        ((BoxMesh)_mesh.Mesh).Size = _size;
+        ((BoxShape3D)collision.Shape).Size = _size;
+        ((BoxMesh)mesh.Mesh).Size = _size;
     }
 }

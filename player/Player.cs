@@ -63,7 +63,7 @@ public partial class Player : CharacterBody3D, IDamageable
 
         if (command.direction != Vector3.Zero)
         {
-            LookAt(Position + command.direction, Vector3.Up, true);
+            LookAt(Position + command.direction, Vector3.Up);
         }
 
         Velocity = velocity;
