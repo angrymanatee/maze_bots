@@ -4,6 +4,8 @@ namespace MazeBots;
 
 public partial class Health : Label3D
 {
+    [Signal] public delegate void HealthChangedEventHandler(float current, float max);
+
     private float _MaxHealth;
     [Export]
     public float MaxHealth
@@ -49,5 +51,6 @@ public partial class Health : Label3D
         {
             Modulate = Color.Color8(255, 100, 100, 200);
         }
+        EmitSignal(SignalName.HealthChanged, CurrentHealth, MaxHealth);
     }
 }

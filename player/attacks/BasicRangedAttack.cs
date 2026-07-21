@@ -4,6 +4,7 @@ namespace MazeBots;
 
 public partial class BasicRangedAttack : ActionBase
 {
+    [Signal] public delegate void AmmoChangedEventHandler(int current, int max);
 
     [Export] public float Damage = 1.0f;
     [Export] public int MaxAmmo = 5;
@@ -14,6 +15,7 @@ public partial class BasicRangedAttack : ActionBase
     public override void _Ready()
     {
         CurrentAmmo = MaxAmmo;
+        EmitSignal(SignalName.AmmoChanged, CurrentAmmo, MaxAmmo);
     }
 
     public override void Run()
@@ -30,6 +32,7 @@ public partial class BasicRangedAttack : ActionBase
         projectile.HitConfirmed += OnProjectileHitConfirmed;
 
         CurrentAmmo -= 1;
+        EmitSignal(SignalName.AmmoChanged, CurrentAmmo, MaxAmmo);
     }
 
     private void OnProjectileHitConfirmed()

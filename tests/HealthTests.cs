@@ -76,4 +76,44 @@ public class HealthTests
         health.CurrentHealth = 25f;
         AssertThat(health.Modulate).IsEqual(Color.Color8(255, 100, 100, 200));
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void CurrentHealth_Change_EmitsHealthChanged()
+    {
+        var health = AutoFree(new Health());
+        health.MaxHealth = 100f;
+
+        float capturedCurrent = -1f, capturedMax = -1f;
+        health.HealthChanged += (current, max) =>
+        {
+            capturedCurrent = current;
+            capturedMax = max;
+        };
+
+        health.CurrentHealth = 40f;
+
+        AssertThat(capturedCurrent).IsEqual(40f);
+        AssertThat(capturedMax).IsEqual(100f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void MaxHealth_Change_EmitsHealthChanged()
+    {
+        var health = AutoFree(new Health());
+        health.CurrentHealth = 50f;
+
+        float capturedCurrent = -1f, capturedMax = -1f;
+        health.HealthChanged += (current, max) =>
+        {
+            capturedCurrent = current;
+            capturedMax = max;
+        };
+
+        health.MaxHealth = 200f;
+
+        AssertThat(capturedCurrent).IsEqual(50f);
+        AssertThat(capturedMax).IsEqual(200f);
+    }
 }
