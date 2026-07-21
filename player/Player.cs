@@ -40,7 +40,6 @@ public partial class Player : CharacterBody3D, IDamageable
         Vector3 velocity = Vector3.Zero;
         velocity.Y = Velocity.Y;
 
-        // Add the gravity.
         if (!IsOnFloor())
         {
             velocity += GetGravity() * (float)delta;
@@ -51,7 +50,7 @@ public partial class Player : CharacterBody3D, IDamageable
         float speed = onCooldown ? MovementSpeed * CooldownSpeedFraction : MovementSpeed;
         velocity += command.direction * speed;
 
-        if (cooldownTimer.IsStopped())
+        if (!onCooldown)
         {
             DoAction(command.action);
             float cooldown = GetCooldown(command.action);
