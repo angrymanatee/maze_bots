@@ -45,7 +45,7 @@ The player has a set of actions they can do.
 ### Game System
 
 * [X] Camera
-* [ ] Goal achieve signal routing
+* [x] Goal achieve signal routing
 * [ ] Points based on timer
 * [ ] RL Integration
 

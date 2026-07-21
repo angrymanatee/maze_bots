@@ -15,7 +15,7 @@ material = SubResource("StandardMaterial3D_doese")
 inner_radius = 0.4
 outer_radius = 0.5
 
-[node name="Goal" type="Area3D" unique_id=1049222619]
+[node name="Goal" type="Area3D" groups=["Goal"] unique_id=1049222619]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_n34sw")
