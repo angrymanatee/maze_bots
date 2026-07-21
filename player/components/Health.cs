@@ -35,9 +35,11 @@ public partial class Health : Label3D
         CurrentHealth = MaxHealth;
     }
 
+    public static string FormatHealthText(float current, float max) => $"{current:0}/{max:0}";
+
     private void UpdateDisplay()
     {
-        Text = $"{CurrentHealth}/{MaxHealth}";
+        Text = FormatHealthText(CurrentHealth, MaxHealth);
         float healthFraction = MaxHealth > 0 ? CurrentHealth / MaxHealth : 0.0f;
         if (healthFraction > 0.7)
         {

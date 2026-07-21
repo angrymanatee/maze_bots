@@ -98,6 +98,13 @@ public class HealthTests
     }
 
     [TestCase]
+    public void FormatHealthText_RoundsToWholeNumbers()
+    {
+        AssertThat(Health.FormatHealthText(8.5f, 10f)).IsEqual("9/10");
+        AssertThat(Health.FormatHealthText(75f, 100f)).IsEqual("75/100");
+    }
+
+    [TestCase]
     [RequireGodotRuntime]
     public void MaxHealth_Change_EmitsHealthChanged()
     {

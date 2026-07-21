@@ -1,8 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=3 format=3 uid="uid://momjjbx7f7yl"]
 
-[ext_resource type="Script" path="res://game/GameRunner.cs" id="1_script"]
+[ext_resource type="Script" uid="uid://dkikojija1owa" path="res://game/GameRunner.cs" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://fj5juqu6ns8n" path="res://maps/Simple.tscn" id="2_map"]
-[ext_resource type="PackedScene" path="res://ui/HUD.tscn" id="3_hud"]
+[ext_resource type="PackedScene" uid="uid://damv8sxblkofg" path="res://ui/HUD.tscn" id="3_hud"]
 
 [node name="GameRunner" type="Node3D" groups=["GameRunner"]]
 script = ExtResource("1_script")
