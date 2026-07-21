@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://duy4bm3r1o7w4"]
 
-[ext_resource type="PackedScene" uid="uid://fj5juqu6ns8n" path="res://maps/Simple.tscn" id="1_glv2v"]
+[ext_resource type="PackedScene" path="res://game/GameRunner.tscn" id="1_gamerunner"]
 
 [node name="Main" type="Node3D" unique_id=230690417]
 
-[node name="Simple" parent="." unique_id=1001734314 instance=ExtResource("1_glv2v")]
+[node name="GameRunner" parent="." unique_id=1001734314 instance=ExtResource("1_gamerunner")]
