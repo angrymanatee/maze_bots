@@ -1,7 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://game/GameRunner.cs" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://fj5juqu6ns8n" path="res://maps/Simple.tscn" id="2_map"]
+[ext_resource type="PackedScene" path="res://ui/HUD.tscn" id="3_hud"]
 
 [node name="GameRunner" type="Node3D" groups=["GameRunner"]]
 script = ExtResource("1_script")
@@ -10,3 +11,5 @@ script = ExtResource("1_script")
 
 [node name="CountdownTimer" type="Timer" parent="."]
 one_shot = true
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
