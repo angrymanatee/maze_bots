@@ -32,3 +32,15 @@ regression test.
 `Goal`'s `Area3D` has `collision_mask=2` (the `player` layer) so it can detect the player entering
 it. `Player.tscn` didn't originally set `collision_layer` at all (default layer 1, `world`), so
 `Goal` would never have detected it. Fixed by setting `Player`'s `collision_layer=2` explicitly.
+
+## `Goal.tscn`: `body_entered` connection pointed at the wrong method name
+
+The scene's `[connection signal="body_entered" ... method="_on_body_entered"]` referenced
+`_on_body_entered` (the Godot editor's default GDScript-style stub name), but the actual C# handler
+is `Goal.cs`'s `OnBodyEntered`. Godot resolves scene-file connections by exact method name with no
+snake_case-to-PascalCase normalization for C#, so the connection silently never invoked the handler
+— `Winner` could never fire from real gameplay, only if emitted directly in code. Constructing
+`new Goal()` in a test doesn't catch this because it bypasses the scene's `[connection]` line
+entirely; the regression test in `GoalTests.cs` instantiates `Goal.tscn` itself and emits
+`body_entered` to exercise the actual wiring. Fixed by correcting the connection's `method=` to
+`OnBodyEntered`.
