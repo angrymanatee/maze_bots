@@ -42,4 +42,10 @@ public class PlayerTests
         AssertThat(player.GetCooldown(Action.Melee)).IsEqual(0.5f);
         AssertThat(player.GetCooldown(Action.Ranged)).IsEqual(0.5f);
     }
+
+    [TestCase]
+    public void Team_None_IsTheDefaultEnumValue()
+    {
+        AssertThat(default(Team)).IsEqual(Team.None);
+    }
 }
