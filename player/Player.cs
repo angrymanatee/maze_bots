@@ -4,7 +4,7 @@ namespace MazeBots;
 
 public enum Team
 {
-    NEUTRAL, A, B, C, D
+    None, NEUTRAL, A, B, C, D
 }
 
 public partial class Player : CharacterBody3D, IDamageable
