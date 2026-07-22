@@ -84,6 +84,7 @@ git commit -m "Add Team.None as the real unset sentinel"
 **Files:**
 - Create: `game/GameRunnerBase.cs` (enum only in this task; class body added in Task 6)
 - Modify: `player/controllers/ControllerBase.cs`
+- Modify: `game/GameRunner.cs:61-66` (remove a now-duplicate enum — see Step 1a; this file is fully deleted in Task 6, this is a transitional fix only)
 - Test: `tests/ControllerBaseTests.cs`
 
 **Interfaces:**
@@ -105,6 +106,23 @@ public enum GameResult
     Died,
 }
 ```
+
+- [ ] **Step 1a: Remove the now-duplicate `GameResult` enum from the old `game/GameRunner.cs`**
+
+At the time this task is executed, `game/GameRunner.cs` (the pre-Task-6 class this whole plan replaces) still exists on `main` and defines its own `enum GameResult { InProgress, Won, TimedOut }` at the bottom of the file. Step 1 just introduced a second, conflicting definition of the same name in the same namespace — `dotnet build` will fail with `CS0101: the namespace 'MazeBots' already contains a definition for 'GameResult'` if you don't remove the old one.
+
+In `game/GameRunner.cs`, delete these lines from the end of the file:
+
+```csharp
+public enum GameResult
+{
+    InProgress,
+    Won,
+    TimedOut,
+}
+```
+
+Leave the rest of `game/GameRunner.cs` (the `GameRunner` class itself) untouched — its `GameResult.InProgress`/`Won`/`TimedOut` references resolve to the new shared enum from Step 1, which is a strict superset of values, so its behavior is unchanged. This file is deleted entirely in Task 6 Step 6; this is a narrow, transitional unblock, not a redesign of it.
 
 - [ ] **Step 2: Write the failing tests**
 
@@ -224,8 +242,16 @@ Expected: PASS, all tests green
 - [ ] **Step 6: Commit**
 
 ```bash
-git add game/GameRunnerBase.cs player/controllers/ControllerBase.cs tests/ControllerBaseTests.cs
-git commit -m "Add GameResult enum and ControllerBase RL hooks"
+git add game/GameRunnerBase.cs game/GameRunner.cs player/controllers/ControllerBase.cs tests/ControllerBaseTests.cs
+git commit -m "$(cat <<'EOF'
+Add GameResult enum and ControllerBase RL hooks
+
+game/GameRunner.cs's own GameResult enum removed as part of this commit
+(duplicate definition, same namespace) -- it now uses the shared one from
+GameRunnerBase.cs. GameRunner.cs itself is unaffected and is deleted
+entirely in Task 6.
+EOF
+)"
 ```
 
 ---
@@ -1202,3 +1228,4 @@ git commit -m "Move Goal under game/, add GoalReachGame, rewire the scene tree"
 - **Spec coverage:** All four resolved open questions from `docs/level_architecture.md` are covered — `GameRunnerBase`/`GoalReachGame` split (Tasks 6-7), multi-`Goal`/`SpawnMarker` via typed children (Task 7), player-health-zero via `Player.Died` + `GoalReachGame`'s all-dead aggregate (Tasks 4, 7), `Team.None`/nullable-`Player`-on-win-signals (Tasks 1, 7). The reward-routing three-way split (`Goal` owns value, `GameRunner` routes, `Player` passes through) is covered across Tasks 3 and 7. The `Player`-notifies-`Controller`-directly design (not via `GameRunner`↔RL) is covered in Tasks 2 and 4, consumed by Task 6's `EndRound`.
 - **Not in this plan, by design:** the future level-swapping config (explicitly "not designed, don't build yet" per the design doc), `terrain/traps/` (no traps exist yet — nothing to move), any actual RL policy/training loop (only the `ControllerBase` hooks it would use).
 - **Type consistency check:** `Player.OnGameEnded(GameResult, Player)` (Task 4) matches the call site in `GameRunnerBase.EndRound` (Task 6). `Goal.Winner(Player)` (Task 7) matches the subscription in `GoalReachGame._Ready()` (Task 7, same task). `HUD.Bind(GameRunnerBase, Player)` (Task 6) matches the call site in `GameRunnerBase._Ready()` (Task 6, same task). `SpawnMarker` (Task 5) is referenced by type in `GameRunnerBase._Ready()` (Task 6) — verified consistent.
+- **Correction made during execution:** the original version of Task 2 didn't account for `game/GameRunner.cs` (the pre-existing class this plan replaces) still defining its own `GameResult` enum until Task 6 deletes it — introducing the new shared enum in Task 2 collided with it (`CS0101` duplicate definition). Fixed by adding Task 2 Step 1a (remove just the old enum block from `game/GameRunner.cs`, leaving the rest of that file untouched until its full deletion in Task 6). Caught by the agent executing Task 2, who correctly stopped and asked rather than guessing past a scope boundary — flagging here in case any other task has a similar blind spot the same way.
