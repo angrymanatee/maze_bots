@@ -1,6 +1,6 @@
 # Level Architecture Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Replace the single `GameRunner` class with a `GameRunnerBase`/`GoalReachGame` split, move `Goal`/`Player`/`SpawnMarker` into a direct-children scene-tree structure under the game-mode root instead of nested inside a swappable `Map`, wire reward and episode-end notifications through `Player` to `ControllerBase`, and add a player-health-zero loss condition — per the decisions recorded in `docs/level_architecture.md`.
 
@@ -28,7 +28,7 @@
 **Interfaces:**
 - Produces: `Team.None` (new enum member, value `0`), `Team.NEUTRAL` remains but is no longer treated as a sentinel anywhere after this plan completes.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Add to `tests/PlayerTests.cs` (inside the `PlayerTests` class):
 
@@ -40,12 +40,12 @@ Add to `tests/PlayerTests.cs` (inside the `PlayerTests` class):
     }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --filter "FullyQualifiedName~Team_None_IsTheDefaultEnumValue"`
 Expected: FAIL (build error — `Team.None` does not exist yet)
 
-- [ ] **Step 3: Add `Team.None`**
+- [x] **Step 3: Add `Team.None`**
 
 In `player/Player.cs`, change:
 
@@ -65,12 +65,12 @@ public enum Team
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj`
 Expected: PASS, all tests green (this only adds an enum member before existing ones that are referenced by name elsewhere, not by numeric value, so nothing else breaks)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add player/Player.cs tests/PlayerTests.cs
@@ -91,7 +91,7 @@ git commit -m "Add Team.None as the real unset sentinel"
 - Produces: `public enum GameResult { InProgress, Won, TimedOut, Died }` (namespace `MazeBots`); `ControllerBase.OnGameEnded(GameResult result, Player winner)` (virtual, no-op default); `ControllerBase.AccumulateReward(float delta)` (new overload).
 - Consumes: `Player` (existing type, `player/Player.cs`).
 
-- [ ] **Step 1: Create the `GameResult` enum**
+- [x] **Step 1: Create the `GameResult` enum**
 
 Create `game/GameRunnerBase.cs`:
 
@@ -107,7 +107,7 @@ public enum GameResult
 }
 ```
 
-- [ ] **Step 1a: Remove the now-duplicate `GameResult` enum from the old `game/GameRunner.cs`**
+- [x] **Step 1a: Remove the now-duplicate `GameResult` enum from the old `game/GameRunner.cs`**
 
 At the time this task is executed, `game/GameRunner.cs` (the pre-Task-6 class this whole plan replaces) still exists on `main` and defines its own `enum GameResult { InProgress, Won, TimedOut }` at the bottom of the file. Step 1 just introduced a second, conflicting definition of the same name in the same namespace — `dotnet build` will fail with `CS0101: the namespace 'MazeBots' already contains a definition for 'GameResult'` if you don't remove the old one.
 
@@ -124,7 +124,7 @@ public enum GameResult
 
 Leave the rest of `game/GameRunner.cs` (the `GameRunner` class itself) untouched — its `GameResult.InProgress`/`Won`/`TimedOut` references resolve to the new shared enum from Step 1, which is a strict superset of values, so its behavior is unchanged. This file is deleted entirely in Task 6 Step 6; this is a narrow, transitional unblock, not a redesign of it.
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 Add to `tests/ControllerBaseTests.cs` (check the file first — if it doesn't exist yet, create it with this full content; if it exists, add these two `[TestCase]` methods inside the existing `ControllerBaseTests` class):
 
@@ -163,12 +163,12 @@ public class ControllerBaseTests
 
 Note: `OnGameEnded_DefaultImplementation_DoesNotThrow` needs `using Godot;` at the top of the file for `GD.Load`/`PackedScene` — if the file doesn't already have it, add `using Godot;` as the first line.
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --filter "FullyQualifiedName~ControllerBaseTests"`
 Expected: FAIL with a build error (`AccumulateReward(float)` and `OnGameEnded` don't exist yet)
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 In `player/controllers/ControllerBase.cs`, add two members to the `ControllerBase` class (after the existing `AccumulateReward(float oldReward, float newReward)` method):
 
@@ -234,12 +234,12 @@ public struct Command
 }
 ```
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj`
 Expected: PASS, all tests green
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add game/GameRunnerBase.cs game/GameRunner.cs player/controllers/ControllerBase.cs tests/ControllerBaseTests.cs
@@ -266,7 +266,7 @@ EOF
 - Consumes: `ControllerBase.AccumulateReward(float delta)` (Task 2).
 - Produces: `Player.Health` (public `Health` property), `Player.RangedAttack` (public `BasicRangedAttack` property), `Player.AccumulateReward(float amount)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `tests/PlayerTests.cs`:
 
@@ -307,12 +307,12 @@ Add to `tests/PlayerTests.cs`:
 
 This requires `using GdUnit4;` (for `ISceneRunner`) — confirm it's already imported at the top of `tests/PlayerTests.cs`; if not, add it.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --filter "FullyQualifiedName~PlayerTests"`
 Expected: FAIL with a build error (`Player.Health`, `Player.RangedAttack`, `Player.AccumulateReward` don't exist yet)
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 In `player/Player.cs`, add two public properties right after the private field declarations (after `private BasicRangedAttack rangedAttack;`, before `public override void _Ready()`):
 
@@ -327,12 +327,12 @@ Add a public method after `Hit()`:
     public void AccumulateReward(float amount) => controller.AccumulateReward(amount);
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj`
 Expected: PASS, all tests green
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add player/Player.cs tests/PlayerTests.cs
@@ -351,7 +351,7 @@ git commit -m "Expose Player.Health/RangedAttack and add reward passthrough"
 - Consumes: `Health.HealthChanged(float current, float max)` (existing signal), `ControllerBase.OnGameEnded(GameResult, Player)` (Task 2).
 - Produces: `Player.Died` signal (`[Signal] public delegate void DiedEventHandler(Player player);`), `Player.OnGameEnded(GameResult result, Player winner)` (public passthrough, also used by `GameRunnerBase` in Task 6).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `tests/PlayerTests.cs`:
 
@@ -416,12 +416,12 @@ Add to `tests/PlayerTests.cs`:
     }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --filter "FullyQualifiedName~PlayerTests"`
 Expected: FAIL with a build error (`Player.Died`, `Player.OnGameEnded` don't exist yet)
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 In `player/Player.cs`, add the signal declaration after the `Team` enum, before `public partial class Player`:
 
@@ -470,12 +470,12 @@ Add two methods after `AccumulateReward` (added in Task 3):
     }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj`
 Expected: PASS, all tests green
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add player/Player.cs tests/PlayerTests.cs
@@ -495,7 +495,7 @@ git commit -m "Player detects its own death and notifies its controller"
 
 No test needed — this is a marker type with zero logic (matches project convention: tests cover behavior, not the mere existence of a type). Its correctness is exercised indirectly by Task 7's `GoalReachGameTests.Ready_SpawnsOnePlayerAtSpawnMarkerPosition`.
 
-- [ ] **Step 1: Create the script**
+- [x] **Step 1: Create the script**
 
 Create `game/SpawnMarker.cs`:
 
@@ -509,7 +509,7 @@ public partial class SpawnMarker : Marker3D
 }
 ```
 
-- [ ] **Step 2: Create the scene**
+- [x] **Step 2: Create the scene**
 
 Create `game/SpawnMarker.tscn`:
 
@@ -522,12 +522,12 @@ Create `game/SpawnMarker.tscn`:
 script = ExtResource("1")
 ```
 
-- [ ] **Step 3: Verify it builds**
+- [x] **Step 3: Verify it builds**
 
 Run: `dotnet build`
 Expected: `Build succeeded`, 0 errors
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add game/SpawnMarker.cs game/SpawnMarker.tscn
@@ -548,7 +548,7 @@ git commit -m "Add SpawnMarker"
 - Consumes: `SpawnMarker` (Task 5), `Player.Health`/`Player.RangedAttack`/`Player.OnGameEnded` (Tasks 3-4).
 - Produces: `GameRunnerBase.Result` (`GameResult`, public get), `GameRunnerBase.TimeRemaining` (`float`, public get), `GameRunnerBase.GameEnded` signal (`GameResult result, Player winner`), `GameRunnerBase.Players` (`protected List<Player>`, for `GoalReachGame` in Task 7 to use), `GameRunnerBase.EndRound(GameResult, Player)` (`protected`, for `GoalReachGame` in Task 7 to call), `HUD.Bind(GameRunnerBase runner, Player player)` (replaces the old `Bind(GameRunner runner)`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `tests/GameRunnerBaseTests.cs`:
 
@@ -617,12 +617,12 @@ public class GameRunnerBaseTests
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --filter "FullyQualifiedName~GameRunnerBaseTests"`
 Expected: FAIL — `res://game/GameRunnerBase.tscn` doesn't exist yet, and `GameRunnerBase` has no class body yet
 
-- [ ] **Step 3: Implement `GameRunnerBase`**
+- [x] **Step 3: Implement `GameRunnerBase`**
 
 Replace the full contents of `game/GameRunnerBase.cs` with:
 
@@ -705,7 +705,7 @@ public enum GameResult
 }
 ```
 
-- [ ] **Step 4: Create `game/GameRunnerBase.tscn`**
+- [x] **Step 4: Create `game/GameRunnerBase.tscn`**
 
 ```
 [gd_scene load_steps=3 format=3]
@@ -722,7 +722,7 @@ one_shot = true
 [node name="HUD" parent="." instance=ExtResource("2_hud")]
 ```
 
-- [ ] **Step 5: Update `HUD.Bind()`**
+- [x] **Step 5: Update `HUD.Bind()`**
 
 Replace the full contents of `ui/HUD.cs` with:
 
@@ -835,18 +835,18 @@ Note: `tests/HUDTests.cs` needs no changes in this task — its `FormatTime` tes
 
 At this point, nothing in the project references `game/GameRunner.cs`/`GameRunner.tscn` (the old class) for compilation purposes yet except `Main.tscn`, which is a scene-file reference, not a C# compile dependency — `dotnet build` will still succeed. `game/GameRunner.cs`'s old `HUD.Bind(GameRunner)` call is now a compile error since `HUD.Bind` takes `GameRunnerBase` — this is expected and gets resolved in Task 7 when the old file is deleted.
 
-- [ ] **Step 6: Delete the now-broken old `GameRunner.cs`/`.tscn`/tests (superseded by this task and Task 7)**
+- [x] **Step 6: Delete the now-broken old `GameRunner.cs`/`.tscn`/tests (superseded by this task and Task 7)**
 
 ```bash
 git rm game/GameRunner.cs game/GameRunner.cs.uid game/GameRunner.tscn tests/GameRunnerTests.cs
 ```
 
-- [ ] **Step 7: Run tests to verify they pass**
+- [x] **Step 7: Run tests to verify they pass**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj`
 Expected: PASS, all tests green (note: `Main.tscn` now points at a deleted file — this does not affect `dotnet build`/`dotnet test`, only a headless scene load. That's resolved in Task 7. Do not run the headless smoke test yet.)
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add game/GameRunnerBase.cs game/GameRunnerBase.tscn ui/HUD.cs tests/GameRunnerBaseTests.cs
@@ -873,7 +873,7 @@ git commit -m "Add GameRunnerBase; update HUD.Bind() to match; remove old GameRu
 - Consumes: `GameRunnerBase.Players`/`EndRound` (Task 6, `protected`), `Player.AccumulateReward`/`Died` (Tasks 3-4), `SpawnMarker` (Task 5).
 - Produces: `Goal.Winner(Player player)` (changed from `Winner(Team team)`), `Goal.RewardValue` (`[Export] float`), `GoalReachGame : GameRunnerBase`.
 
-- [ ] **Step 1: Move and update `Goal`**
+- [x] **Step 1: Move and update `Goal`**
 
 ```bash
 git mv terrain/Goal.cs game/Goal.cs
@@ -938,7 +938,7 @@ mesh = SubResource("TorusMesh_cm816")
 [connection signal="body_entered" from="." to="." method="OnBodyEntered"]
 ```
 
-- [ ] **Step 2: Update `tests/GoalTests.cs`**
+- [x] **Step 2: Update `tests/GoalTests.cs`**
 
 Replace the full contents of `tests/GoalTests.cs` with:
 
@@ -992,12 +992,12 @@ public class GoalTests
 }
 ```
 
-- [ ] **Step 3: Run tests to verify the build breaks as expected**
+- [x] **Step 3: Run tests to verify the build breaks as expected**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj`
 Expected: FAIL to build — nothing else references `Goal` yet at this point in the task, so this should actually only fail if there's a stray reference; if it fails to build citing a missing `res://terrain/Goal.tscn` reference elsewhere, that's `maps/Simple.tscn` (a scene file, not a compile error) — proceed to the next step regardless of whether `dotnet build` is clean here, since the full picture isn't wired until Step 6.
 
-- [ ] **Step 4: Create `GoalReachGame`**
+- [x] **Step 4: Create `GoalReachGame`**
 
 Create `game/GoalReachGame.cs`:
 
@@ -1043,7 +1043,7 @@ public partial class GoalReachGame : GameRunnerBase
 }
 ```
 
-- [ ] **Step 5: Remove `Goal`/`Player` from `maps/Simple.tscn`**
+- [x] **Step 5: Remove `Goal`/`Player` from `maps/Simple.tscn`**
 
 Replace the full contents of `maps/Simple.tscn` with:
 
@@ -1082,7 +1082,7 @@ Size = Vector3(10, 3, 0.5)
 
 (Removed the `Player` and `Goal` `ext_resource` entries and their `[node]` blocks; `DirectionalLight3D` and `Camera` stay — they're scene-dressing, not "goals, spawns, or players," and moving them wasn't part of any decision made this session.)
 
-- [ ] **Step 6: Remove the now-unused `"Player"` group tag from `player/Player.tscn`**
+- [x] **Step 6: Remove the now-unused `"Player"` group tag from `player/Player.tscn`**
 
 In `player/Player.tscn`, change:
 
@@ -1096,7 +1096,7 @@ to:
 [node name="Player" type="CharacterBody3D" unique_id=1058307672]
 ```
 
-- [ ] **Step 7: Create `game/GoalReachGame.tscn`**
+- [x] **Step 7: Create `game/GoalReachGame.tscn`**
 
 ```
 [gd_scene load_steps=6 format=3]
@@ -1128,7 +1128,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 5)
 
 (The `Goal` and `SpawnMarker` transforms match exactly where `Goal` and `Player` used to sit in `maps/Simple.tscn` — same maze, same validated positions, just moved up a level in the tree.)
 
-- [ ] **Step 8: Repoint `Main.tscn`**
+- [x] **Step 8: Repoint `Main.tscn`**
 
 Replace the full contents of `Main.tscn` with:
 
@@ -1142,7 +1142,7 @@ Replace the full contents of `Main.tscn` with:
 [node name="GoalReachGame" parent="." unique_id=1001734314 instance=ExtResource("1_gamerunner")]
 ```
 
-- [ ] **Step 9: Write the failing `GoalReachGame` tests**
+- [x] **Step 9: Write the failing `GoalReachGame` tests**
 
 Create `tests/GoalReachGameTests.cs`:
 
@@ -1203,17 +1203,17 @@ public class GoalReachGameTests
 }
 ```
 
-- [ ] **Step 10: Run the full test suite**
+- [x] **Step 10: Run the full test suite**
 
 Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj`
 Expected: PASS, all tests green (this now includes `GoalTests`, `GoalReachGameTests`, and every earlier task's tests)
 
-- [ ] **Step 11: Run the headless smoke test**
+- [x] **Step 11: Run the headless smoke test**
 
 Run: `godot-mono --headless --path . --quit-after 2`
 Expected: clean run, no scene-parse or `_Ready()` errors (a `WARNING: ... invalid UID ... using text path instead` for the brand-new `.tscn` files is expected and harmless — it self-resolves on next load, same as observed earlier in this project's history; that is not a failure)
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add game/Goal.cs game/Goal.tscn game/Goal.cs.uid game/GoalReachGame.cs game/GoalReachGame.tscn \
