@@ -1,0 +1,25 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/GoalReachGame.cs" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://damv8sxblkofg" path="res://ui/HUD.tscn" id="2_hud"]
+[ext_resource type="PackedScene" uid="uid://fj5juqu6ns8n" path="res://maps/Simple.tscn" id="3_map"]
+[ext_resource type="PackedScene" uid="uid://d0bn4n1qhcclw" path="res://game/Goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://game/SpawnMarker.tscn" id="5_spawn"]
+[ext_resource type="PackedScene" uid="uid://csu5p2bxjpd0q" path="res://player/Player.tscn" id="6_player"]
+
+[node name="GoalReachGame" type="Node3D"]
+script = ExtResource("1_script")
+PlayerScene = ExtResource("6_player")
+
+[node name="CountdownTimer" type="Timer" parent="."]
+one_shot = true
+
+[node name="HUD" parent="." instance=ExtResource("2_hud")]
+
+[node name="Map" parent="." instance=ExtResource("3_map")]
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8)
+
+[node name="SpawnMarker" parent="." instance=ExtResource("5_spawn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 5)
