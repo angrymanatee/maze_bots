@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3 uid="uid://damv8sxblkofg"]
+[gd_scene format=3 uid="uid://damv8sxblkofg"]
 
 [ext_resource type="Script" uid="uid://dueonwryf04x3" path="res://ui/HUD.cs" id="1_script"]
 
