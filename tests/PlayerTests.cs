@@ -81,4 +81,63 @@ public class PlayerTests
 
         AssertThat(controller.reward).IsEqual(3.0f);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void HealthReachesZero_EmitsDied()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+
+        Player capturedPlayer = null;
+        player.Died += (Player p) => capturedPlayer = p;
+
+        player.Health.CurrentHealth = 0f;
+
+        AssertThat(capturedPlayer).IsEqual(player);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void HealthReachesZero_OnlyEmitsDiedOnce()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+
+        int emitCount = 0;
+        player.Died += (Player p) => emitCount++;
+
+        player.Health.CurrentHealth = 0f;
+        player.Health.CurrentHealth = 0f;
+
+        AssertThat(emitCount).IsEqual(1);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void HealthAboveZero_DoesNotEmitDied()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+
+        bool diedFired = false;
+        player.Died += (Player p) => diedFired = true;
+
+        player.Health.CurrentHealth = 5f;
+
+        AssertThat(diedFired).IsFalse();
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void OnGameEnded_ForwardsToOwnController()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+
+        // Confirms this doesn't throw and is callable -- the default ControllerBase
+        // implementation is a no-op, so there's no further observable state to assert
+        // beyond "calling it doesn't crash" (see ControllerBaseTests for the no-op itself).
+        player.OnGameEnded(GameResult.TimedOut, null);
+    }
 }

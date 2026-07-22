@@ -9,6 +9,8 @@ public enum Team
 
 public partial class Player : CharacterBody3D, IDamageable
 {
+    [Signal] public delegate void DiedEventHandler(Player player);
+
     [Export] public Team Team = Team.A;
 
     [Export] public float MovementSpeed = 5.0f;
@@ -22,6 +24,7 @@ public partial class Player : CharacterBody3D, IDamageable
     private Health health;
     private BasicMeleeAttack meleeAttack;
     private BasicRangedAttack rangedAttack;
+    private bool hasDied;
 
     public Health Health => health;
     public BasicRangedAttack RangedAttack => rangedAttack;
@@ -36,6 +39,7 @@ public partial class Player : CharacterBody3D, IDamageable
         rangedAttack = GetNode<BasicRangedAttack>("BasicRangedAttack");
         meleeAttack.Reward += controller.AccumulateReward;
         rangedAttack.Reward += controller.AccumulateReward;
+        health.HealthChanged += OnHealthChanged;
     }
 
     public override void _PhysicsProcess(double delta)
@@ -79,6 +83,16 @@ public partial class Player : CharacterBody3D, IDamageable
     }
 
     public void AccumulateReward(float amount) => controller.AccumulateReward(amount);
+
+    public void OnGameEnded(GameResult result, Player winner) => controller.OnGameEnded(result, winner);
+
+    private void OnHealthChanged(float current, float max)
+    {
+        if (hasDied || current > 0) return;
+        hasDied = true;
+        OnGameEnded(GameResult.Died, null);
+        EmitSignal(SignalName.Died, this);
+    }
 
     private void DoAction(Action action)
     {
