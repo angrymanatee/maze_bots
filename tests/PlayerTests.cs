@@ -48,4 +48,37 @@ public class PlayerTests
     {
         AssertThat(default(Team)).IsEqual(Team.None);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void Health_ExposesTheSameInstanceAsTheHealthChildNode()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+
+        AssertThat(player.Health).IsEqual(player.GetNode<Health>("Health"));
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void RangedAttack_ExposesTheSameInstanceAsTheChildNode()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+
+        AssertThat(player.RangedAttack).IsEqual(player.GetNode<BasicRangedAttack>("BasicRangedAttack"));
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void AccumulateReward_ForwardsToOwnController()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+        var controller = player.GetNode<ControllerBase>("Controller");
+
+        player.AccumulateReward(3.0f);
+
+        AssertThat(controller.reward).IsEqual(3.0f);
+    }
 }

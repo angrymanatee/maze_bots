@@ -23,6 +23,9 @@ public partial class Player : CharacterBody3D, IDamageable
     private BasicMeleeAttack meleeAttack;
     private BasicRangedAttack rangedAttack;
 
+    public Health Health => health;
+    public BasicRangedAttack RangedAttack => rangedAttack;
+
     public override void _Ready()
     {
         base._Ready();
@@ -74,6 +77,8 @@ public partial class Player : CharacterBody3D, IDamageable
         health.CurrentHealth -= amount;
         return true;
     }
+
+    public void AccumulateReward(float amount) => controller.AccumulateReward(amount);
 
     private void DoAction(Action action)
     {
