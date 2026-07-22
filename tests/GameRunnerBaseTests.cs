@@ -1,0 +1,62 @@
+using System.Threading.Tasks;
+using GdUnit4;
+using Godot;
+using static GdUnit4.Assertions;
+
+namespace MazeBots;
+
+[TestSuite]
+public class GameRunnerBaseTests
+{
+    [TestCase]
+    [RequireGodotRuntime]
+    public void Result_InitialState_IsInProgress()
+    {
+        using var runner = ISceneRunner.Load("res://game/GameRunnerBase.tscn", true, false);
+        var gameRunner = (GameRunnerBase)runner.Scene();
+
+        AssertThat(gameRunner.Result).IsEqual(GameResult.InProgress);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public async Task CountdownTimerFiring_TransitionsResultToTimedOut()
+    {
+        using var runner = ISceneRunner.Load("res://game/GameRunnerBase.tscn", true, false);
+        var gameRunner = (GameRunnerBase)runner.Scene();
+
+        var countdownTimer = gameRunner.GetNode<Timer>("CountdownTimer");
+        countdownTimer.Stop();
+        countdownTimer.WaitTime = 0.05;
+        countdownTimer.Start();
+
+        GameResult capturedResult = GameResult.InProgress;
+        gameRunner.GameEnded += (result, winner) => capturedResult = result;
+
+        await runner.SimulateFrames(10, 20);
+
+        AssertThat(gameRunner.Result).IsEqual(GameResult.TimedOut);
+        AssertThat(capturedResult).IsEqual(GameResult.TimedOut);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public async Task CountdownTimerFiringTwice_OnlyEndsRoundOnce()
+    {
+        using var runner = ISceneRunner.Load("res://game/GameRunnerBase.tscn", true, false);
+        var gameRunner = (GameRunnerBase)runner.Scene();
+
+        var countdownTimer = gameRunner.GetNode<Timer>("CountdownTimer");
+        countdownTimer.Stop();
+        countdownTimer.WaitTime = 0.05;
+        countdownTimer.OneShot = false;
+        countdownTimer.Start();
+
+        int emitCount = 0;
+        gameRunner.GameEnded += (result, winner) => emitCount++;
+
+        await runner.SimulateFrames(20, 20);
+
+        AssertThat(emitCount).IsEqual(1);
+    }
+}

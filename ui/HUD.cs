@@ -5,7 +5,7 @@ namespace MazeBots;
 
 public partial class HUD : CanvasLayer
 {
-    private GameRunner gameRunner;
+    private GameRunnerBase gameRunner;
     private Health health;
     private BasicRangedAttack rangedAttack;
 
@@ -24,42 +24,38 @@ public partial class HUD : CanvasLayer
         healthLabel = GetNode<Label>("Margin/VBox/HealthLabel");
         ammoLabel = GetNode<Label>("Margin/VBox/AmmoLabel");
         resultLabel = GetNode<Label>("Margin/VBox/ResultLabel");
+    }
 
-        // GameRunner is HUD's parent by scene construction (see GameRunner.tscn), so
-        // GameRunner pushes itself in via Bind() once it's ready, rather than HUD
-        // reaching out to find it -- see Bind() below for why.
-        var player = GetTree().GetFirstNodeInGroup("Player") as Player;
+    // Called by GameRunnerBase._Ready() once its Player(s) are spawned. GameRunnerBase
+    // owns discovering/spawning Player, so it pushes the reference in rather than HUD
+    // searching for it -- and it has to be pushed rather than read in HUD's own _Ready(),
+    // since HUD's _Ready() (a child of GameRunnerBase) runs before GameRunnerBase's own
+    // _Ready() (Godot runs children's _Ready() before their parent's).
+    public void Bind(GameRunnerBase runner, Player player)
+    {
+        gameRunner = runner;
+        gameRunner.GameEnded += OnGameEnded;
+
         if (player == null)
         {
-            GD.PushError("HUD found no node in the \"Player\" group; health/ammo display will stay blank.");
+            GD.PushError("HUD.Bind() called with a null Player; health/ammo display will stay blank.");
             return;
         }
-        health = player.GetNode<Health>("Health");
-        rangedAttack = player.GetNode<BasicRangedAttack>("BasicRangedAttack");
+        health = player.Health;
+        rangedAttack = player.RangedAttack;
 
         health.HealthChanged += OnHealthChanged;
         rangedAttack.AmmoChanged += OnAmmoChanged;
 
         // Signals only fire on change, so read the current values directly once up front.
-        // (Health/BasicRangedAttack are ready here because the Player subtree, nested under
-        // GameRunner's "Map" child, finishes _Ready before HUD -- an earlier sibling.)
         OnHealthChanged(health.CurrentHealth, health.MaxHealth);
         OnAmmoChanged(rangedAttack.CurrentAmmo, rangedAttack.MaxAmmo);
-    }
-
-    // Called by GameRunner._Ready() (its children's _Ready() -- including this one --
-    // already ran by the time GameRunner's own _Ready() runs, so gameRunner.TimeRemaining
-    // isn't safe to read yet here; _Process picks it up on the first frame instead).
-    public void Bind(GameRunner runner)
-    {
-        gameRunner = runner;
-        gameRunner.GameEnded += OnGameEnded;
     }
 
     public override void _Process(double delta)
     {
         base._Process(delta);
-        if (gameRunner.Result != GameResult.InProgress) return;
+        if (gameRunner == null || gameRunner.Result != GameResult.InProgress) return;
         UpdateTimeLabel(gameRunner.TimeRemaining);
     }
 
@@ -81,12 +77,13 @@ public partial class HUD : CanvasLayer
         ammoLabel.Text = $"Ammo: {current}/{max}";
     }
 
-    private void OnGameEnded(GameResult result, Team winningTeam)
+    private void OnGameEnded(GameResult result, Player winner)
     {
         resultLabel.Text = result switch
         {
             GameResult.Won => "You win!",
             GameResult.TimedOut => "Time's up!",
+            GameResult.Died => "You died!",
             _ => "",
         };
         resultLabel.Visible = true;
