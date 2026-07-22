@@ -1,3 +1,4 @@
+using Godot;
 using GdUnit4;
 using static GdUnit4.Assertions;
 
@@ -53,5 +54,27 @@ public class ControllerBaseTests
         controller.AccumulateReward(0f, 5f);
         controller.AccumulateReward(5f, 2f);
         AssertThat(controller.reward).IsEqual(2.0f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void AccumulateReward_SingleArg_AddsDeltaToReward()
+    {
+        var controller = AutoFree(new ControllerBase());
+        controller.reward = 5.0f;
+
+        controller.AccumulateReward(2.5f);
+
+        AssertThat(controller.reward).IsEqual(7.5f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void OnGameEnded_DefaultImplementation_DoesNotThrow()
+    {
+        var controller = AutoFree(new ControllerBase());
+        var player = AutoFree(GD.Load<PackedScene>("res://player/Player.tscn").Instantiate<Player>());
+
+        controller.OnGameEnded(GameResult.Won, player);
     }
 }
