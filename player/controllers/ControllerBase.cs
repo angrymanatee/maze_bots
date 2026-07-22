@@ -23,6 +23,10 @@ public partial class ControllerBase : Node3D
     {
         reward += newReward - oldReward;
     }
+
+    public void AccumulateReward(float delta) => AccumulateReward(reward, reward + delta);
+
+    public virtual void OnGameEnded(GameResult result, Player winner) { }
 }
 
 public enum Action

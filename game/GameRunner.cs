@@ -57,10 +57,3 @@ public partial class GameRunner : Node3D
         EmitSignal(SignalName.GameEnded, Variant.From(Result), Variant.From(Team.NEUTRAL));
     }
 }
-
-public enum GameResult
-{
-    InProgress,
-    Won,
-    TimedOut,
-}
