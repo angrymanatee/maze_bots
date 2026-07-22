@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://d0bn4n1qhcclw"]
 
-[ext_resource type="Script" uid="uid://bdruro55yddyx" path="res://terrain/Goal.cs" id="1_n34sw"]
+[ext_resource type="Script" uid="uid://bdruro55yddyx" path="res://game/Goal.cs" id="1_n34sw"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_cm816"]
 height = 1.5
@@ -15,7 +15,7 @@ material = SubResource("StandardMaterial3D_doese")
 inner_radius = 0.4
 outer_radius = 0.5
 
-[node name="Goal" type="Area3D" groups=["Goal"] unique_id=1049222619]
+[node name="Goal" type="Area3D" unique_id=1049222619]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_n34sw")

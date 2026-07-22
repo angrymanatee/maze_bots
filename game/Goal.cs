@@ -1,15 +1,16 @@
 using Godot;
-using System;
 
 namespace MazeBots;
 
 public partial class Goal : Area3D
 {
-    [Signal] public delegate void WinnerEventHandler(Team team);
+    [Export] public float RewardValue = 1.0f;
+
+    [Signal] public delegate void WinnerEventHandler(Player player);
 
     private void OnBodyEntered(Node3D body)
     {
         if (body is not Player player) return;
-        EmitSignal(SignalName.Winner, Variant.From(player.Team));
+        EmitSignal(SignalName.Winner, player);
     }
 }
