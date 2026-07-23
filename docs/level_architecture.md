@@ -255,12 +255,18 @@ system that *owns/consumes* it, not necessarily where its instance sits at runti
 - **`SpawnMarker` lives in `game/`**, for the same reason as `Goal` — it's a direct `GameRunner`
   child. A lightweight `Marker3D`-derived placeholder; precise shape (just a transform, or does it
   need a team/slot index for future multi-player?) isn't decided yet.
-- **`traps/` (once built) goes under `terrain/traps/`, not a top-level folder.** Doesn't exist yet —
-  `docs/design_doc.md` still lists traps as unchecked — but this fixes the convention ahead of time
+- **`traps/` goes under `terrain/traps/`, not a top-level folder.** Doesn't have any content yet —
+  `docs/design_doc.md` still lists traps as unchecked — but the folder now exists ahead of the code
   so whoever builds the first one doesn't have to guess.
+- **`terrain/` splits into `terrain/` (maps/arenas — currently `Simple.tscn`, terrain-only per the
+  `Goal`/`Player` moves above) and `terrain/components/` (the reusable building blocks a map is
+  made of — `Floor.tscn`, `Wall.cs`/`.tscn`).** A map instances components; it isn't one itself.
+  `GoalReachGame.tscn` references `terrain/Simple.tscn` as its `Map` child.
 
-No file moves have been made yet; these are directions to apply when the corresponding work happens
-(or on request).
+All moves in this section are done: `Goal`/`GameRunnerBase`/`GoalReachGame`/`SpawnMarker` landed as
+part of the level-architecture implementation plan; `Simple.tscn` (`maps/` → `terrain/`),
+`Floor.tscn`/`Wall.cs`/`Wall.tscn` (`terrain/` → `terrain/components/`), and `traps/` (top-level →
+`terrain/traps/`) landed in a follow-up pass. `maps/` no longer exists.
 
 ## Open questions
 

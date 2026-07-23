@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/GoalReachGame.cs" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://damv8sxblkofg" path="res://ui/HUD.tscn" id="2_hud"]
-[ext_resource type="PackedScene" uid="uid://fj5juqu6ns8n" path="res://maps/Simple.tscn" id="3_map"]
+[ext_resource type="PackedScene" uid="uid://fj5juqu6ns8n" path="res://terrain/Simple.tscn" id="3_map"]
 [ext_resource type="PackedScene" uid="uid://d0bn4n1qhcclw" path="res://game/Goal.tscn" id="4_goal"]
 [ext_resource type="PackedScene" path="res://game/SpawnMarker.tscn" id="5_spawn"]
 [ext_resource type="PackedScene" uid="uid://csu5p2bxjpd0q" path="res://player/Player.tscn" id="6_player"]

@@ -27,7 +27,7 @@ cooldown, limited ammo), and must reach a goal area within a time limit while av
 
 ## Running the Project
 
-`project.godot`'s main scene is `maps/Simple.tscn` — a small test arena (floor, four walls, a goal) with the player character already placed. Open the project in the Godot Mono editor and press **F5**, or from the terminal:
+`project.godot`'s main scene is `Main.tscn`, which wraps `game/GoalReachGame.tscn` — the round controller, which adds the goal, player spawn point, countdown timer, and HUD around `terrain/Simple.tscn`, a small test arena (floor, four walls) that's terrain-only. Open the project in the Godot Mono editor and press **F5**, or from the terminal:
 
 ```bash
 godot-mono --path .
@@ -37,7 +37,7 @@ The player is controlled with **WASD** to move, **left mouse button** for a mele
 
 Note the project uses **Jolt Physics** for 3D physics (`project.godot` → `[physics] 3d/physics_engine="Jolt Physics"`) instead of the default Godot Physics engine.
 
-The floor and walls in `terrain/` are `StaticBody3D`, so the player collides with them as expected.
+The floor and walls in `terrain/components/` are `StaticBody3D`, so the player collides with them as expected.
 
 A free-pan spectator camera (`ui/Camera.tscn`, ported from `battle_bots`) is wired up, controlled with the arrow keys (`camera_up`/`camera_down`/`camera_left`/`camera_right` in `project.godot`). It isn't tied to the player yet — it's a placeholder until a follow-camera exists.
 

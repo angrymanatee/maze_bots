@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bww8atp8dlr3m"]
 
-[ext_resource type="Script" uid="uid://b3mhhk4y16013" path="res://terrain/Wall.cs" id="1_f0i7a"]
+[ext_resource type="Script" uid="uid://b3mhhk4y16013" path="res://terrain/components/Wall.cs" id="1_f0i7a"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_cm816"]
 resource_local_to_scene = true

@@ -1,15 +1,12 @@
 [gd_scene format=3 uid="uid://fj5juqu6ns8n"]
 
-[ext_resource type="PackedScene" uid="uid://byu3p35qtfdor" path="res://terrain/Floor.tscn" id="1_1f5yx"]
-[ext_resource type="PackedScene" uid="uid://bww8atp8dlr3m" path="res://terrain/Wall.tscn" id="1_1q8xr"]
-[ext_resource type="PackedScene" uid="uid://l7xlm8wv7mh8" path="res://ui/Camera.tscn" id="4_camera"]
+[ext_resource type="PackedScene" uid="uid://byu3p35qtfdor" path="res://terrain/components/Floor.tscn" id="1_1f5yx"]
+[ext_resource type="PackedScene" uid="uid://bww8atp8dlr3m" path="res://terrain/components/Wall.tscn" id="1_1q8xr"]
 
 [node name="Simple" type="Node3D" unique_id=1001734314]
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=780630016]
 transform = Transform3D(-4.371139e-08, -0.9659258, 0.25881907, 0, 0.25881907, 0.9659258, -1, 4.222196e-08, -1.1313341e-08, 0, 10, 0)
-
-[node name="Camera" parent="." unique_id=145321463 instance=ExtResource("4_camera")]
 
 [node name="Floor" parent="." unique_id=2019905251 instance=ExtResource("1_1f5yx")]
 
