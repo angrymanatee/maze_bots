@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cupmegf72o2ly"]
 
-[ext_resource type="Script" path="res://game/SpawnMarker.cs" id="1"]
+[ext_resource type="Script" uid="uid://cw6ply7lmb542" path="res://game/SpawnMarker.cs" id="1"]
 
-[node name="SpawnMarker" type="Marker3D"]
+[node name="SpawnMarker" type="Marker3D" unique_id=1927561111]
 script = ExtResource("1")

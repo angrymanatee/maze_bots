@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://duy4bm3r1o7w4"]
 
-[ext_resource type="PackedScene" path="res://game/GoalReachGame.tscn" id="1_gamerunner"]
+[ext_resource type="PackedScene" uid="uid://d4kiu6vdrbqpy" path="res://maps/GoStraight.tscn" id="1_glv2v"]
 
 [node name="Main" type="Node3D" unique_id=230690417]
 
-[node name="GoalReachGame" parent="." unique_id=1001734314 instance=ExtResource("1_gamerunner")]
+[node name="GoStraight" parent="." unique_id=2019234803 instance=ExtResource("1_glv2v")]
