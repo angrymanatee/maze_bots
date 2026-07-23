@@ -48,20 +48,32 @@ decisions in this area, not just the ones already made.
   health hitting zero) and the single place that turns those events into reward/side effects. This
   mirrors the existing `BasicMeleeAttack`/`Area3D` split already in the codebase (bare hitbox +
   separate reactive logic) — not a new pattern.
-- **A level is a whole `GameRunner`-rooted scene, not a swappable `Map` under a generic
-  `GameRunner`.** `Map` holds only static/physical terrain (floor, walls, traps) and has no opinion
-  about goals, spawns, or players. `Goal`(s) and `SpawnMarker`(s) are direct children of
-  `GameRunner`, authored/positioned to match that specific map's topology. Swapping levels means
-  swapping the whole `GameRunner` scene (`Map` + its matching `Goal`/`SpawnMarker` placements
-  together), not just the `Map`. (Supersedes an earlier version of this principle that had `Map` as
-  the swappable unit with `Goal`/`Player` nested inside it — revised this session.)
-- **No tree-searching (`GetFirstNodeInGroup`) anywhere in this flow.** `GameRunner` finds its own
-  `Goal`/`SpawnMarker` children directly (`GetChildren().OfType<Goal>()`, etc.) since they're
-  authored as its own children now, not nested in a searched subtree. Everything downstream of
-  `GameRunner` (`HUD`, instantiated `Player`s) receives references pushed to it. Once this lands,
-  the `"Player"`/`"Goal"` group tags are vestigial and can be removed — nothing reads them anymore.
-  Side effect: iterating typed children instead of taking the first group match means an arbitrary
-  number of `Goal`s or `SpawnMarker`s just works, no special-casing needed for "more than one."
+- **A level composes a terrain instance and a game-mode instance as siblings; neither is baked into
+  the other.** (Supersedes an earlier version of this principle — twice now. First it was "`Map` is
+  swappable, `Goal`/`Player` nested inside it"; that flipped to "a level is a whole `GameRunner`-
+  rooted scene, `Goal`/`SpawnMarker` baked into the mode `.tscn` itself"; this is the third and
+  current shape.) `game/GameRunnerBase.tscn`/`GoalReachGame.tscn` are reusable mode *templates* —
+  round machinery only (`CountdownTimer`, `HUD`, exports), no terrain, no goal, no spawn point of
+  their own. `terrain/*.tscn` scenes (e.g. `terrain/Simple.tscn`) are reusable raw arenas —
+  geometry only, no camera, no mode awareness. A **level** (`maps/*.tscn`, e.g.
+  `maps/GoStraight.tscn`) is what pairs the two: it instances a terrain scene and a mode scene as
+  siblings, adds that level's `Goal`/`SpawnMarker` placements as children of the mode instance (and,
+  if it wants one, a `Camera` as a child of the terrain instance), and is what `Main.tscn` actually
+  points at. Strictly more flexible than either superseded version: the same mode template is
+  reusable across different terrain without a new C# subclass, and the same terrain is reusable
+  under a different mode.
+- **No tree-searching (`GetFirstNodeInGroup`) anywhere in this flow.** The mode instance finds its
+  own `Goal`/`SpawnMarker` children directly (`GetChildren().OfType<Goal>()`, etc.) rather than a
+  group lookup — this holds regardless of *how* those children got there. Godot builds the entire
+  composed tree (an instanced scene plus whatever children the parent scene locally adds under it)
+  before any `_Ready()` runs anywhere in it, so a level's `Goal`/`SpawnMarker` — added to the mode
+  instance from the level file, not baked into the mode template — are ordinary, findable direct
+  children by the time the mode's own `_Ready()` executes. No C# needed to change when the
+  composition style above changed. Everything downstream of the mode instance (`HUD`, instantiated
+  `Player`s) receives references pushed to it. The `"Player"`/`"Goal"` group tags are vestigial and
+  can be removed — nothing reads them. Side effect: iterating typed children instead of taking the
+  first group match means an arbitrary number of `Goal`s or `SpawnMarker`s just works, no
+  special-casing needed for "more than one."
 - **`GameRunner` is a base type; each game mode is its own concrete subclass.** Matches the
   existing `ControllerBase`/`ActionBase` pattern already in this codebase (shared `Node3D` base +
   concrete subclasses), not a C# `interface` — the base needs to hold real node children and state,
@@ -73,14 +85,18 @@ decisions in this area, not just the ones already made.
 
 ```mermaid
 flowchart TD
-    subgraph LEVEL["Level scene = a specific GoalReachGame.tscn (extends GameRunnerBase)"]
-        GR["GoalReachGame<br/>Result / TimeRemaining"]
-        MAP["Map<br/>(terrain only: floor, walls, traps)"]
-        GOAL["Goal(s)<br/>RewardValue, position"]
-        SPAWN["SpawnMarker(s)<br/>position"]
-        TIMER["CountdownTimer"]
-        HUD["HUD"]
-        GR --- MAP
+    subgraph LEVEL["Level = maps/GoStraight.tscn (pairs a terrain instance with a mode instance)"]
+        ROOT["GoStraight<br/>(level root, plain Node3D)"]
+        TERRAIN["Simple<br/>terrain/Simple.tscn instance<br/>(floor, walls)"]
+        CAMERA["Camera<br/>added by this level"]
+        GR["GoalReachGame<br/>game/GoalReachGame.tscn instance<br/>Result / TimeRemaining"]
+        GOAL["Goal(s)<br/>RewardValue, position -- added by this level"]
+        SPAWN["SpawnMarker(s)<br/>position -- added by this level"]
+        TIMER["CountdownTimer<br/>baked into the mode template"]
+        HUD["HUD<br/>baked into the mode template"]
+        ROOT --- TERRAIN
+        ROOT --- GR
+        TERRAIN --- CAMERA
         GR --- GOAL
         GR --- SPAWN
         GR --- TIMER
@@ -120,13 +136,15 @@ flowchart TD
     PLAYER -.->|"GetCommand() each physics tick"| CTRL
 ```
 
-Solid thin arrows are signals/method calls that exist today or are decided; double-line (`==>`)
-arrows are direct method calls `GameRunner` makes on nodes it owns/instantiated, as opposed to a
-broadcast signal (`HUD` gets a signal since it's a loosely-coupled observer; owned `Player`s get a
-direct call). Dotted arrows are the RL integration boundary, which isn't designed yet beyond "these
-are the right hooks" (see "Decisions made"). `---` edges are scene-tree composition (parent/child),
-not signals. `Player` calling its own `controller.OnGameEnded` twice (once immediately on its own
-death, once again when the round officially ends) is intentional — see "Decisions made."
+`Simple` and `GoalReachGame` are siblings under the level root, not parent/child — the mode instance
+never contains the terrain instance or vice versa; the level file is what pairs them. Solid thin
+arrows are signals/method calls that exist today or are decided; double-line (`==>`) arrows are
+direct method calls the mode instance makes on nodes it owns/instantiated, as opposed to a broadcast
+signal (`HUD` gets a signal since it's a loosely-coupled observer; owned `Player`s get a direct
+call). Dotted arrows are the RL integration boundary, which isn't designed yet beyond "these are the
+right hooks" (see "Decisions made"). `---` edges are scene-tree composition (parent/child), not
+signals. `Player` calling its own `controller.OnGameEnded` twice (once immediately on its own death,
+once again when the round officially ends) is intentional — see "Decisions made."
 
 ## Decisions made
 
@@ -136,10 +154,12 @@ death, once again when the round officially ends) is intentional — see "Decisi
   how thin `Area3D` triggers are already used elsewhere in this codebase.
 - **`Goal` and `SpawnMarker` are direct children of `GameRunner`, not nested inside `Map`.**
   (Revises the earlier "`Goal` stays part of `Map`" decision.) `GameRunner` finds them via typed
-  children (`GetChildren().OfType<Goal>()` / `OfType<SpawnMarker>()`), never a group lookup. This
-  is what makes "a level = a whole `GameRunner` scene" (see principles) concrete, and it resolves
-  the old multi-`Goal` open question for free: however many `Goal`/`SpawnMarker` children exist,
-  `GameRunner` handles all of them uniformly, no first-match ambiguity.
+  children (`GetChildren().OfType<Goal>()` / `OfType<SpawnMarker>()`), never a group lookup. (This
+  entry's framing of *how* `Goal`/`SpawnMarker` get there is superseded further down — see "a level
+  composes a terrain instance and a mode instance as siblings" — but the direct-children/typed-
+  lookup claim itself still holds.) Resolves the old multi-`Goal` open question for free: however
+  many `Goal`/`SpawnMarker` children exist, the mode instance handles all of them uniformly, no
+  first-match ambiguity.
 - **`Player` is dynamically instantiated by `GameRunner` at each `SpawnMarker`'s transform**,
   parented directly under `GameRunner` (not authored into any scene file). Team/player-count is a
   round-level decision (PvE today, maybe PvP later per the design doc) — however many
@@ -225,8 +245,10 @@ death, once again when the round officially ends) is intentional — see "Decisi
     win/elimination policy, never touching `GoalReachGame`. Why this was the blocker on open
     question 1: "first winner wins" and "one death ends it" never needed to become
     general-purpose rules — they were always `GoalReachGame`-specific choices, correctly simple
-    because this mode only ever has one team. `GameRunnerBase.tscn` / `GoalReachGame.tscn` — the
-    latter a Godot inherited scene off the former, same pattern as `ControllerBase.tscn`.
+    because this mode only ever has one team. `GameRunnerBase.tscn` / `GoalReachGame.tscn` are
+    separate, independently-authored scenes, not a Godot-inherited pair — this codebase doesn't use
+    scene inheritance anywhere (confirmed while implementing this plan; corrects an earlier, wrong
+    assumption in this doc that it did), same pattern as `ControllerBase.tscn`/`ManualController.tscn`.
 - **`Team` gets a new `None` value, distinct from `NEUTRAL` — resolves open question 4.** `None` is
   the genuine "unset/not applicable" sentinel (put first in the enum so it's the implicit default
   for any uninitialized `Team` field). `NEUTRAL` stops being overloaded as a placeholder and becomes
@@ -235,6 +257,17 @@ death, once again when the round officially ends) is intentional — see "Decisi
   with `Goal.Winner`/`GameEnded` already carrying a nullable `Player` instead of `Team`, nothing in
   the win/loss signal path needs a `Team` sentinel at all anymore — `winner` is simply `null` on a
   non-win ending.
+- **A level composes a terrain instance and a mode instance as siblings, rather than the mode scene
+  bundling `Goal`/`SpawnMarker` itself — refines the "`Goal`/`SpawnMarker` are direct children"
+  decision above, doesn't reverse it.** `game/GoalReachGame.tscn` is now a bare, reusable mode
+  template (`CountdownTimer` + `HUD` + script + exports only). A level (`maps/*.tscn`) instances the
+  mode template and adds `Goal`/`SpawnMarker` as children of that instance from the level file
+  itself. The underlying claim from the earlier decision — "`Goal`/`SpawnMarker` are direct children
+  of the mode instance, found via typed children, never a group lookup" — is still exactly true,
+  just achieved by level-composition instead of being hardcoded into the mode's own `.tscn`; no C#
+  changed for this (see "No tree-searching" in Architecture principles for why). What this buys:
+  the same mode template is now reusable across different terrain/levels without a new subclass,
+  and the same terrain is reusable under a different mode. First applied in `maps/GoStraight.tscn`.
 - **A future level-swapping config is plausible but not designed.** If/when actual level swapping
   gets built, some kind of config (likely a Godot `Resource`) could parametrize a `GameRunner`
   instance at load time — e.g. which level scene to instantiate, or overrides like time limit —
@@ -243,30 +276,29 @@ death, once again when the round officially ends) is intentional — see "Decisi
 
 ## Code organization
 
-Folder layout follows the same logic as the scene-tree decisions above: a file lives with the
-system that *owns/consumes* it, not necessarily where its instance sits at runtime.
+Three folders now have distinct, non-overlapping jobs — this is the concrete filesystem shape of
+the terrain/mode/level split in "Architecture principles" above:
 
-- **`GameRunner.cs`/`.tscn` splits into `GameRunnerBase.cs`/`.tscn` (shared) and
-  `GoalReachGame.cs`/`.tscn` (PvE-specific), both in `game/`.** Any future game mode adds another
-  `GameRunnerBase` subclass alongside `GoalReachGame`, same folder.
-- **`Goal` moves from `terrain/` to `game/`.** Now that `Goal` is structurally a `GameRunner`
-  (`GoalReachGame`) child (not nested in `Map`), this is a clean fit rather than just a conceptual
-  one — `terrain/` narrows to purely static/physical content: floor, walls, and eventually traps.
-- **`SpawnMarker` lives in `game/`**, for the same reason as `Goal` — it's a direct `GameRunner`
-  child. A lightweight `Marker3D`-derived placeholder; precise shape (just a transform, or does it
-  need a team/slot index for future multi-player?) isn't decided yet.
-- **`traps/` goes under `terrain/traps/`, not a top-level folder.** Doesn't have any content yet —
-  `docs/design_doc.md` still lists traps as unchecked — but the folder now exists ahead of the code
-  so whoever builds the first one doesn't have to guess.
-- **`terrain/` splits into `terrain/` (maps/arenas — currently `Simple.tscn`, terrain-only per the
-  `Goal`/`Player` moves above) and `terrain/components/` (the reusable building blocks a map is
-  made of — `Floor.tscn`, `Wall.cs`/`.tscn`).** A map instances components; it isn't one itself.
-  `GoalReachGame.tscn` references `terrain/Simple.tscn` as its `Map` child.
-
-All moves in this section are done: `Goal`/`GameRunnerBase`/`GoalReachGame`/`SpawnMarker` landed as
-part of the level-architecture implementation plan; `Simple.tscn` (`maps/` → `terrain/`),
-`Floor.tscn`/`Wall.cs`/`Wall.tscn` (`terrain/` → `terrain/components/`), and `traps/` (top-level →
-`terrain/traps/`) landed in a follow-up pass. `maps/` no longer exists.
+- **`terrain/`** — raw, reusable arena content; no mode or camera awareness. `Simple.tscn` (an
+  arena layout — floor, four walls) instances `terrain/components/` (`Floor.tscn`,
+  `Wall.cs`/`.tscn`/`.cs.uid` — the building blocks an arena is made of) and, once any exist,
+  `terrain/traps/` (folder exists, empty — no trap has been built yet, `docs/design_doc.md` still
+  lists traps as unchecked).
+- **`game/`** — reusable game-mode logic and the entities a mode owns, not terrain. `GameRunnerBase`
+  (shared round machinery) and `GoalReachGame` (PvE-specific policy, extends `GameRunnerBase`) are
+  mode *templates* — `.cs` + `.tscn` pairs with no terrain/goal/spawn content baked in. Any future
+  game mode adds another `GameRunnerBase` subclass here. `Goal.cs`/`.tscn` and
+  `SpawnMarker.cs`/`.tscn` also live here (moved from `terrain/` earlier this session) since they're
+  added to a mode instance by whichever level uses them, not authored as part of any specific
+  terrain.
+- **`maps/`** — composed, playable levels (this folder was removed earlier this session when
+  levels were mode-rooted scenes, then reintroduced once levels became terrain+mode compositions —
+  see the "level composes a terrain instance and a mode instance as siblings" decision below). Each
+  `maps/*.tscn` pairs one terrain instance with one mode instance as siblings, adds that level's
+  `Goal`/`SpawnMarker` placements to the mode instance, and optionally adds a `Camera` to the
+  terrain instance. `maps/GoStraight.tscn` is the first one; `Main.tscn` points at it directly. A
+  second level reusing the same `GoalReachGame` template with different terrain or `Goal`/
+  `SpawnMarker` placement is just another `maps/*.tscn` file — no new C# needed.
 
 ## Open questions
 
