@@ -2,5 +2,29 @@
 
 [ext_resource type="Script" uid="uid://cw6ply7lmb542" path="res://game/SpawnMarker.cs" id="1"]
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_doese"]
+albedo_color = Color(0.34638253, 0.4800663, 1, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_cm816"]
+material = SubResource("StandardMaterial3D_doese")
+top_radius = 0.05
+bottom_radius = 0.1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kr6ej"]
+albedo_color = Color(0.6901961, 0.67058825, 0.20392157, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_cm816"]
+material = SubResource("StandardMaterial3D_kr6ej")
+left_to_right = 0.0
+size = Vector3(0.5, 0.5, 0.01)
+
 [node name="SpawnMarker" type="Marker3D" unique_id=1927561111]
 script = ExtResource("1")
+
+[node name="PoleMesh" type="MeshInstance3D" parent="." unique_id=1386331143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("CylinderMesh_cm816")
+
+[node name="FlagMesh" type="MeshInstance3D" parent="." unique_id=97242036]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3025238, 1.7482462, 0)
+mesh = SubResource("PrismMesh_cm816")
