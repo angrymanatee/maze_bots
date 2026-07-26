@@ -32,13 +32,10 @@ public partial class Player : CharacterBody3D, IDamageable
     public override void _Ready()
     {
         base._Ready();
-        controller = GetNode<ControllerBase>("Controller");
         cooldownTimer = GetNode<Timer>("CooldownTimer");
         health = GetNode<Health>("Health");
         meleeAttack = GetNode<BasicMeleeAttack>("BasicMeleeAttack");
         rangedAttack = GetNode<BasicRangedAttack>("BasicRangedAttack");
-        meleeAttack.Reward += controller.AccumulateReward;
-        rangedAttack.Reward += controller.AccumulateReward;
         health.HealthChanged += OnHealthChanged;
     }
 
@@ -52,27 +49,36 @@ public partial class Player : CharacterBody3D, IDamageable
             velocity += GetGravity() * (float)delta;
         }
 
-        Command command = controller.GetCommand();
-        bool onCooldown = !cooldownTimer.IsStopped();
-        float speed = onCooldown ? MovementSpeed * CooldownSpeedFraction : MovementSpeed;
-        velocity += command.direction * speed;
-
-        if (!onCooldown)
+        if (controller == null)
         {
-            DoAction(command.action);
-            float cooldown = GetCooldown(command.action);
-            if (cooldown > 0.0f)
-            {
-                cooldownTimer.Start(cooldown);
-            }
+            GD.PushWarning("Controller not set yet");
         }
-
-        if (command.direction != Vector3.Zero)
+        else
         {
-            LookAt(Position + command.direction, Vector3.Up);
+            Command command = controller.GetCommand();
+            bool onCooldown = !cooldownTimer.IsStopped();
+            float speed = onCooldown ? MovementSpeed * CooldownSpeedFraction : MovementSpeed;
+            velocity += command.direction * speed;
+
+            if (!onCooldown)
+            {
+                DoAction(command.action);
+                float cooldown = GetCooldown(command.action);
+                if (cooldown > 0.0f)
+                {
+                    cooldownTimer.Start(cooldown);
+                }
+            }
+
+            if (command.direction != Vector3.Zero)
+            {
+                LookAt(Position + command.direction, Vector3.Up);
+            }
+
         }
 
         Velocity = velocity;
+
         MoveAndSlide();
     }
 
@@ -112,6 +118,14 @@ public partial class Player : CharacterBody3D, IDamageable
             Action.Ranged => RangedCooldown,
             _ => 0.0f,
         };
+    }
+
+    public void SetController(ControllerBase newController)
+    {
+        AddChild(newController);
+        controller = newController;
+        meleeAttack.Reward += controller.AccumulateReward;
+        rangedAttack.Reward += controller.AccumulateReward;
     }
 
 }

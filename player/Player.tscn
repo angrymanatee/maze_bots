@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://bdphhqjycgb7j" path="res://player/Player.cs" id="1_ulp21"]
 [ext_resource type="PackedScene" path="res://player/components/Health.tscn" id="2_health"]
-[ext_resource type="PackedScene" path="res://player/controllers/ManualController.tscn" id="3_controller"]
 [ext_resource type="PackedScene" path="res://player/attacks/BasicMeleeAttack.tscn" id="4_melee"]
 [ext_resource type="PackedScene" path="res://player/attacks/BasicRangedAttack.tscn" id="5_ranged"]
 
@@ -44,18 +43,16 @@ mesh = SubResource("CylinderMesh_cm816")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72682, -0.16379601)
 mesh = SubResource("CapsuleMesh_cm816")
 
-[node name="CooldownTimer" type="Timer" parent="."]
+[node name="CooldownTimer" type="Timer" parent="." unique_id=1985492648]
 process_callback = 0
 one_shot = true
 
-[node name="Health" parent="." instance=ExtResource("2_health")]
+[node name="Health" parent="." unique_id=1859607943 instance=ExtResource("2_health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 MaxHealth = 10.0
 
-[node name="Controller" parent="." instance=ExtResource("3_controller")]
-
-[node name="BasicMeleeAttack" parent="." instance=ExtResource("4_melee")]
+[node name="BasicMeleeAttack" parent="." unique_id=2018235000 instance=ExtResource("4_melee")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.75)
 
-[node name="BasicRangedAttack" parent="." instance=ExtResource("5_ranged")]
+[node name="BasicRangedAttack" parent="." unique_id=391754535 instance=ExtResource("5_ranged")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.75)

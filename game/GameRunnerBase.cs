@@ -8,6 +8,7 @@ public partial class GameRunnerBase : Node3D
 {
     [Export] public float TimeLimitSeconds = 60.0f;
     [Export] public PackedScene PlayerScene;
+    [Export] public PackedScene ControllerScene;
 
     [Signal] public delegate void GameEndedEventHandler(GameResult result, Player winner);
 
@@ -16,6 +17,7 @@ public partial class GameRunnerBase : Node3D
     public float TimeRemaining => (float)countdownTimer.TimeLeft;
 
     protected List<Player> Players { get; } = new();
+    protected ControllerBase controller;
 
     private Timer countdownTimer;
 
@@ -28,6 +30,8 @@ public partial class GameRunnerBase : Node3D
         countdownTimer.Timeout += OnCountdownTimeout;
         countdownTimer.Start();
 
+        controller = ControllerScene.Instantiate<ControllerBase>();
+
         foreach (SpawnMarker spawn in GetChildren().OfType<SpawnMarker>())
         {
             if (PlayerScene == null)
@@ -35,8 +39,14 @@ public partial class GameRunnerBase : Node3D
                 GD.PushError("GameRunnerBase has SpawnMarker children but no PlayerScene assigned.");
                 break;
             }
+            if (ControllerScene == null)
+            {
+                GD.PushError("GameRunnerBase has SpawnMarker children but no ControllerScene assigned.");
+                break;
+            }
             Player player = PlayerScene.Instantiate<Player>();
             AddChild(player);
+            player.SetController(controller);
             player.GlobalTransform = spawn.GlobalTransform;
             Players.Add(player);
         }
