@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace MazeBots;
 
-public partial class GameRunnerBase : Node3D
+public partial class GameRunnerBase : Node3D, IResettable
 {
     [Export] public float TimeLimitSeconds = 60.0f;
 
@@ -23,12 +23,17 @@ public partial class GameRunnerBase : Node3D
         base._Ready();
 
         countdownTimer = GetNode<Timer>("CountdownTimer");
-        countdownTimer.WaitTime = TimeLimitSeconds;
         countdownTimer.Timeout += OnCountdownTimeout;
-        countdownTimer.Start();
 
+        Reset();
+    }
+
+    public virtual void Reset()
+    {
+        Result = GameResult.InProgress;
         foreach (SpawnMarker spawn in GetChildren().OfType<SpawnMarker>())
         {
+            spawn.ClearPlayer();
             Player player = spawn.Spawn();
             AddChild(player);
             spawn.AttachController();
@@ -42,6 +47,8 @@ public partial class GameRunnerBase : Node3D
         }
 
         GetNode<HUD>("HUD").Bind(this, Players.Count > 0 ? Players[0] : null);
+        countdownTimer.WaitTime = TimeLimitSeconds;
+        countdownTimer.Start();
     }
 
     protected void EndRound(GameResult result, Player winner)

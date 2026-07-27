@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ddsjlojnif0kl"]
+
+[ext_resource type="Script" uid="uid://cky7emdlfmg3" path="res://terrain/TerrainBase.cs" id="1_amlnw"]
+
+[node name="TerrainBase" type="Node3D" unique_id=2141232439]
+script = ExtResource("1_amlnw")

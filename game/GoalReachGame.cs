@@ -10,7 +10,12 @@ public partial class GoalReachGame : GameRunnerBase
     public override void _Ready()
     {
         base._Ready();
+        Reset();
+    }
 
+    public override void Reset()
+    {
+        base.Reset();
         aliveCount = Players.Count;
         foreach (Player player in Players)
         {
@@ -21,6 +26,7 @@ public partial class GoalReachGame : GameRunnerBase
         {
             goal.Winner += (Player player) => OnGoalWinner(player, goal.RewardValue);
         }
+
     }
 
     private void OnGoalWinner(Player player, float rewardValue)
