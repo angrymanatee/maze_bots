@@ -44,4 +44,28 @@ public class GoalTests
         var goal = AutoFree(new Goal());
         AssertThat(goal.RewardValue).IsEqual(1.0f);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void Ready_JoinsObservationGroup()
+    {
+        using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);
+        var goal = (Goal)runner.Scene();
+
+        AssertThat(goal.IsInGroup("observation")).IsTrue();
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void GetObservation_ReturnsGoalKindAndPosition()
+    {
+        using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);
+        var goal = (Goal)runner.Scene();
+        goal.GlobalPosition = new Vector3(1, 2, 3);
+
+        Observation observation = goal.GetObservation();
+
+        AssertThat(observation.Kind).IsEqual(ObservationKind.Goal);
+        AssertThat(observation.Position).IsEqual(new Vector3(1, 2, 3));
+    }
 }
