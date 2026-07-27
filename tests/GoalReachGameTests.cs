@@ -1,3 +1,4 @@
+using System.Linq;
 using GdUnit4;
 using Godot;
 using static GdUnit4.Assertions;
@@ -38,13 +39,18 @@ public class GoalReachGameTests
         var game = LoadGoStraight(runner);
         var goal = game.GetNode<Goal>("Goal");
         var player = game.GetNode<Player>("Player");
-        var controller = player.GetNode<ControllerBase>("Controller");
+        var controller = player.GetChildren().OfType<ControllerBase>().First();
 
         float rewardBefore = controller.reward;
+        GameResult capturedResult = GameResult.InProgress;
+        game.GameEnded += (result, winner) => capturedResult = result;
 
         goal.EmitSignal(Area3D.SignalName.BodyEntered, player);
 
-        AssertThat(game.Result).IsEqual(GameResult.Won);
+        // MapBase resets the game back to InProgress synchronously as soon as GameEnded
+        // fires (see GoalReached_AutomaticallyResetsForNextRound below), so the Won
+        // result is only observable via the signal, not by reading game.Result after.
+        AssertThat(capturedResult).IsEqual(GameResult.Won);
         AssertThat(controller.reward).IsEqual(rewardBefore + goal.RewardValue);
     }
 
@@ -56,8 +62,50 @@ public class GoalReachGameTests
         var game = LoadGoStraight(runner);
         var player = game.GetNode<Player>("Player");
 
+        GameResult capturedResult = GameResult.InProgress;
+        game.GameEnded += (result, winner) => capturedResult = result;
+
         player.Health.CurrentHealth = 0f;
 
-        AssertThat(game.Result).IsEqual(GameResult.Died);
+        AssertThat(capturedResult).IsEqual(GameResult.Died);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void GoalReached_AutomaticallyResetsForNextRound()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var game = LoadGoStraight(runner);
+        var goal = game.GetNode<Goal>("Goal");
+        var player = game.GetNode<Player>("Player");
+
+        goal.EmitSignal(Area3D.SignalName.BodyEntered, player);
+
+        AssertThat(game.Result).IsEqual(GameResult.InProgress);
+        AssertThat(player.IsQueuedForDeletion()).IsTrue();
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void PlayerDeath_InTheRoundAfterAnAutomaticReset_StillEndsTheRound()
+    {
+        // Regression test: GameRunnerBase.Reset() used to leave stale Player references in
+        // Players across resets, so aliveCount (computed from Players.Count) accumulated
+        // across rounds and a second round's death no longer brought it to zero -- the
+        // round would silently never end. See GameRunnerBase.Reset()'s Players.Clear().
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var game = LoadGoStraight(runner);
+        var goal = game.GetNode<Goal>("Goal");
+        var round1Player = game.GetNode<Player>("Player");
+
+        goal.EmitSignal(Area3D.SignalName.BodyEntered, round1Player);
+        var round2Player = game.GetChildren().OfType<Player>().First(p => !p.IsQueuedForDeletion());
+
+        GameResult capturedResult = GameResult.InProgress;
+        game.GameEnded += (result, winner) => capturedResult = result;
+
+        round2Player.Health.CurrentHealth = 0f;
+
+        AssertThat(capturedResult).IsEqual(GameResult.Died);
     }
 }

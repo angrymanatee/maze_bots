@@ -31,6 +31,7 @@ public partial class GameRunnerBase : Node3D, IResettable
     public virtual void Reset()
     {
         Result = GameResult.InProgress;
+        Players.Clear();
         foreach (SpawnMarker spawn in GetChildren().OfType<SpawnMarker>())
         {
             spawn.ClearPlayer();

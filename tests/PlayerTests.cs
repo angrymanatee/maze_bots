@@ -75,7 +75,8 @@ public class PlayerTests
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
         var player = (Player)runner.Scene();
-        var controller = player.GetNode<ControllerBase>("Controller");
+        var controller = AutoFree(new ControllerBase());
+        player.SetController(controller);
 
         player.AccumulateReward(3.0f);
 
@@ -88,6 +89,7 @@ public class PlayerTests
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
         var player = (Player)runner.Scene();
+        player.SetController(AutoFree(new ControllerBase()));
 
         Player capturedPlayer = null;
         player.Died += (Player p) => capturedPlayer = p;
@@ -103,6 +105,7 @@ public class PlayerTests
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
         var player = (Player)runner.Scene();
+        player.SetController(AutoFree(new ControllerBase()));
 
         int emitCount = 0;
         player.Died += (Player p) => emitCount++;
@@ -134,10 +137,66 @@ public class PlayerTests
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
         var player = (Player)runner.Scene();
+        player.SetController(AutoFree(new ControllerBase()));
 
         // Confirms this doesn't throw and is callable -- the default ControllerBase
         // implementation is a no-op, so there's no further observable state to assert
         // beyond "calling it doesn't crash" (see ControllerBaseTests for the no-op itself).
         player.OnGameEnded(GameResult.TimedOut, null);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void PhysicsProcess_WithoutController_DoesNotThrow()
+    {
+        // Regression test: controller used to be auto-wired from a "Controller" child
+        // baked into Player.tscn; now it's only set via SetController(), so _PhysicsProcess
+        // must tolerate running a frame before a controller has been assigned.
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+
+        player._PhysicsProcess(0.016);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void SetController_AddsControllerAsChildOfPlayer()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+        var controller = AutoFree(new ControllerBase());
+
+        player.SetController(controller);
+
+        AssertThat(controller.GetParent()).IsEqual(player);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void SetController_WiresMeleeAttackRewardToController()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+        var controller = AutoFree(new ControllerBase());
+        player.SetController(controller);
+        var meleeAttack = player.GetNode<BasicMeleeAttack>("BasicMeleeAttack");
+
+        meleeAttack.AccumAndEmitReward(2.5f);
+
+        AssertThat(controller.reward).IsEqual(2.5f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void SetController_WiresRangedAttackRewardToController()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+        var controller = AutoFree(new ControllerBase());
+        player.SetController(controller);
+
+        player.RangedAttack.AccumAndEmitReward(1.5f);
+
+        AssertThat(controller.reward).IsEqual(1.5f);
     }
 }

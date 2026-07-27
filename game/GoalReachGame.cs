@@ -7,12 +7,6 @@ public partial class GoalReachGame : GameRunnerBase
 {
     private int aliveCount;
 
-    public override void _Ready()
-    {
-        base._Ready();
-        Reset();
-    }
-
     public override void Reset()
     {
         base.Reset();
