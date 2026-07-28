@@ -35,4 +35,23 @@ public class RLControllerTests
 
         AssertThat(observations).IsEmpty();
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void GetObservationVector_FlattensGoalPosition()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var goStraight = (Node3D)runner.Scene();
+        var game = goStraight.GetNode<GoalReachGame>("GoalReachGame");
+        var goal = game.GetNode<Goal>("Goal");
+        var controller = AutoFree(new RLController());
+        game.AddChild(controller);
+
+        var obs = controller.GetObservationVector();
+
+        AssertThat(obs).IsEqual(new float[]
+        {
+            goal.GlobalPosition.X, goal.GlobalPosition.Y, goal.GlobalPosition.Z,
+        });
+    }
 }
