@@ -54,4 +54,17 @@ public class RLControllerTests
             goal.GlobalPosition.X, goal.GlobalPosition.Y, goal.GlobalPosition.Z,
         });
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void PopReward_ReturnsAccumulatedRewardAndResetsToZero()
+    {
+        var controller = AutoFree(new RLController());
+        controller.AccumulateReward(0f, 4.5f);
+
+        var popped = controller.PopReward();
+
+        AssertThat(popped).IsEqual(4.5f);
+        AssertThat(controller.reward).IsEqual(0.0f);
+    }
 }

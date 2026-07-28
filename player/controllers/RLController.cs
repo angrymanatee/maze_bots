@@ -13,4 +13,11 @@ public partial class RLController : ControllerBase
         CollectObservations()
             .SelectMany(observation => new[] { observation.Position.X, observation.Position.Y, observation.Position.Z })
             .ToArray();
+
+    public float PopReward()
+    {
+        float value = reward;
+        reward = 0.0f;
+        return value;
+    }
 }
