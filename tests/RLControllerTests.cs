@@ -103,4 +103,50 @@ public class RLControllerTests
         AssertThat(result).IsEqual(2.0f);
         AssertThat(controller.reward).IsEqual(0.0f);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void GetCommand_WithNoActionSet_ReturnsDefaultCommand()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
+
+        var command = controller.GetCommand();
+
+        AssertThat(command.direction).IsEqual(Godot.Vector3.Zero);
+        AssertThat(command.action).IsEqual(Action.None);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void GetCommand_ReadsDirectionFromRLAgentAction()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
+        var rlAgentNode = controller.GetNode("RLAgent");
+        var action = new Godot.Collections.Dictionary
+        {
+            ["direction"] = new Godot.Collections.Array { 0.5f, -0.25f },
+        };
+        rlAgentNode.Call("set_action", action);
+
+        var command = controller.GetCommand();
+
+        AssertThat(command.direction).IsEqual(new Godot.Vector3(0.5f, 0f, -0.25f));
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void RLAgent_GetActionSpace_ReturnsDirectionContinuousSpace()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
+        var rlAgentNode = controller.GetNode("RLAgent");
+
+        var actionSpace = (Godot.Collections.Dictionary)rlAgentNode.Call("get_action_space");
+        var directionSpace = (Godot.Collections.Dictionary)actionSpace["direction"];
+
+        AssertThat((int)directionSpace["size"]).IsEqual(2);
+        AssertThat((string)directionSpace["action_type"]).IsEqual("continuous");
+    }
 }

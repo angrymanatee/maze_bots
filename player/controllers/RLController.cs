@@ -29,4 +29,18 @@ public partial class RLController : ControllerBase
         reward = 0.0f;
         return value;
     }
+
+    public override Command GetCommand()
+    {
+        var action = (Godot.Collections.Dictionary)rlAgentNode.Call("get_last_action");
+        if (!action.ContainsKey("direction"))
+        {
+            return new Command();
+        }
+
+        var direction = (Godot.Collections.Array)action["direction"];
+        float x = (float)direction[0];
+        float z = (float)direction[1];
+        return new Command(new Vector3(x, 0f, z));
+    }
 }
