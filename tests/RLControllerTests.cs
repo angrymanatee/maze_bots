@@ -16,7 +16,7 @@ public class RLControllerTests
         var goStraight = (Node3D)runner.Scene();
         var game = goStraight.GetNode<GoalReachGame>("GoalReachGame");
         var goal = game.GetNode<Goal>("Goal");
-        var controller = AutoFree(new RLController());
+        var controller = AutoFree(GD.Load<PackedScene>("res://player/controllers/RLController.tscn").Instantiate<RLController>());
         game.AddChild(controller);
 
         var observations = controller.CollectObservations().ToList();
@@ -65,6 +65,42 @@ public class RLControllerTests
         var popped = controller.PopReward();
 
         AssertThat(popped).IsEqual(4.5f);
+        AssertThat(controller.reward).IsEqual(0.0f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void RLAgent_GetObs_ReturnsObservationVectorFromController()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var goStraight = (Node3D)runner.Scene();
+        var game = goStraight.GetNode<GoalReachGame>("GoalReachGame");
+        var goal = game.GetNode<Goal>("Goal");
+        var controller = AutoFree(GD.Load<PackedScene>("res://player/controllers/RLController.tscn").Instantiate<RLController>());
+        game.AddChild(controller);
+        var rlAgentNode = controller.GetNode("RLAgent");
+
+        var result = (Godot.Collections.Dictionary)rlAgentNode.Call("get_obs");
+        var obs = (float[])result["obs"];
+
+        AssertThat(obs).IsEqual(new float[]
+        {
+            goal.GlobalPosition.X, goal.GlobalPosition.Y, goal.GlobalPosition.Z,
+        });
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void RLAgent_GetReward_ReturnsAndResetsControllerReward()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
+        controller.AccumulateReward(0f, 2.0f);
+        var rlAgentNode = controller.GetNode("RLAgent");
+
+        var result = (float)rlAgentNode.Call("get_reward");
+
+        AssertThat(result).IsEqual(2.0f);
         AssertThat(controller.reward).IsEqual(0.0f);
     }
 }

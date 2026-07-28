@@ -6,6 +6,15 @@ namespace MazeBots;
 
 public partial class RLController : ControllerBase
 {
+    private Node rlAgentNode;
+
+    public override void _Ready()
+    {
+        base._Ready();
+        rlAgentNode = GetNode("RLAgent");
+        rlAgentNode.Call("init_bridge", Callable.From(GetObservationVector), Callable.From(PopReward));
+    }
+
     public IEnumerable<Observation> CollectObservations() =>
         GetTree().GetNodesInGroup("observation").OfType<IObservation>().Select(o => o.GetObservation());
 
