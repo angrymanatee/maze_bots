@@ -7,6 +7,7 @@ namespace MazeBots;
 public partial class GameRunnerBase : Node3D, IResettable
 {
     [Export] public float TimeLimitSeconds = 60.0f;
+    [Export] public bool EnableRlSync = false;
 
     [Signal] public delegate void GameEndedEventHandler(GameResult result, Player winner);
 
@@ -26,6 +27,13 @@ public partial class GameRunnerBase : Node3D, IResettable
         countdownTimer.Timeout += OnCountdownTimeout;
 
         Reset();
+
+        if (EnableRlSync)
+        {
+            var sync = GD.Load<PackedScene>("res://game/Sync.tscn").Instantiate();
+            sync.Name = "Sync";
+            AddChild(sync);
+        }
     }
 
     public virtual void Reset()

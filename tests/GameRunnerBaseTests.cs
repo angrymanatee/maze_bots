@@ -59,4 +59,28 @@ public class GameRunnerBaseTests
 
         AssertThat(emitCount).IsEqual(1);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void Ready_WithRlSyncDisabled_HasNoSyncChild()
+    {
+        var gameRunner = GD.Load<PackedScene>("res://game/GameRunnerBase.tscn").Instantiate<GameRunnerBase>();
+
+        // EnableRlSync defaults false; ISceneRunner.Load adds the node to the tree, triggering _Ready().
+        using var runner = ISceneRunner.Load(gameRunner, true, false);
+
+        AssertThat(gameRunner.GetNodeOrNull("Sync")).IsNull();
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void Ready_WithRlSyncEnabled_AddsSyncChild()
+    {
+        var gameRunner = GD.Load<PackedScene>("res://game/GameRunnerBase.tscn").Instantiate<GameRunnerBase>();
+        gameRunner.EnableRlSync = true;
+
+        using var runner = ISceneRunner.Load(gameRunner, true, false);
+
+        AssertThat(gameRunner.GetNodeOrNull("Sync")).IsNotNull();
+    }
 }
