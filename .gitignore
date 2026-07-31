@@ -17,6 +17,3 @@ obj/
 
 # macOS
 .DS_Store
-
-# Python (Godot RL Agents training side)
-.venv/
