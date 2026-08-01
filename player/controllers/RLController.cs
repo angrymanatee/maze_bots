@@ -7,12 +7,22 @@ namespace MazeBots;
 public partial class RLController : ControllerBase
 {
     private Node rlAgentNode;
+    private bool done;
 
     public override void _Ready()
     {
         base._Ready();
         rlAgentNode = GetNode("RLAgent");
-        rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward));
+        rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward), Callable.From(PopDone));
+    }
+
+    public override void OnGameEnded(GameResult result, Player winner) => done = true;
+
+    public bool PopDone()
+    {
+        bool value = done;
+        done = false;
+        return value;
     }
 
     public IEnumerable<Observation> CollectObservations() =>

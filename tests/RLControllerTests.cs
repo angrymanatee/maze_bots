@@ -10,6 +10,7 @@ public class RLControllerTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void CollectObservations_IncludesGoalObservation()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
@@ -26,6 +27,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void CollectObservations_IncludesPlayerObservation()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
@@ -42,6 +44,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void CollectObservations_WithNoObservationNodes_ReturnsEmpty()
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
@@ -54,6 +57,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetObservationDict_GroupsEachObservationByKindName()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
@@ -81,6 +85,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void PopReward_ReturnsAccumulatedRewardAndResetsToZero()
     {
         var controller = AutoFree(new RLController());
@@ -94,6 +99,37 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void OnGameEnded_SetsDonePoppedByPopDone()
+    {
+        var controller = AutoFree(new RLController());
+
+        controller.OnGameEnded(GameResult.Won, null);
+
+        AssertThat(controller.PopDone()).IsTrue();
+        AssertThat(controller.PopDone()).IsFalse();
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void RLAgent_GetDone_ReturnsAndResetsControllerDone()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
+        controller.OnGameEnded(GameResult.TimedOut, null);
+        var rlAgentNode = controller.GetNode("RLAgent");
+
+        var firstResult = (bool)rlAgentNode.Call("get_done");
+        var secondResult = (bool)rlAgentNode.Call("get_done");
+
+        AssertThat(firstResult).IsTrue();
+        AssertThat(secondResult).IsFalse();
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void RLAgent_GetObs_ReturnsObservationDictFromController()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
@@ -122,6 +158,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void RLAgent_GetObsSpace_DeclaresSizePerObservationKey()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
@@ -143,6 +180,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void RLAgent_GetReward_ReturnsAndResetsControllerReward()
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
@@ -158,6 +196,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetCommand_WithNoActionSet_ReturnsDefaultCommand()
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
@@ -171,6 +210,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetCommand_ReadsDirectionFromRLAgentAction()
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
@@ -189,6 +229,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void RLAgent_GetActionSpace_ReturnsDirectionContinuousSpace()
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);

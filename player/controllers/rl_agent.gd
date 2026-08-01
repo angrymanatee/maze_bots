@@ -2,12 +2,14 @@ extends AIController3D
 
 var _get_obs: Callable
 var _pop_reward: Callable
+var _pop_done: Callable
 var last_action: Dictionary = {}
 
 
-func init_bridge(get_obs: Callable, pop_reward: Callable) -> void:
+func init_bridge(get_obs: Callable, pop_reward: Callable, pop_done: Callable) -> void:
 	_get_obs = get_obs
 	_pop_reward = pop_reward
+	_pop_done = pop_done
 
 
 func get_obs() -> Dictionary:
@@ -24,6 +26,10 @@ func get_obs_space() -> Dictionary:
 
 func get_reward() -> float:
 	return _pop_reward.call()
+
+
+func get_done() -> bool:
+	return _pop_done.call()
 
 
 func get_action_space() -> Dictionary:
