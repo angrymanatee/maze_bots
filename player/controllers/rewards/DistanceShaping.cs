@@ -1,9 +1,34 @@
 using Godot;
+using System.Linq;
 
 namespace MazeBots;
 
 public partial class DistanceShaping : RewardBase
 {
+    [Export] public float Gamma = 0.99f;
+    [Export] public float Weight = 1.0f;
+
+    private Goal goal;
+    private float? previousPotential;
+
     public static float ShapingDelta(float previousPotential, float currentPotential, float gamma)
         => gamma * currentPotential - previousPotential;
+
+    public override float Evaluate(double delta)
+    {
+        goal ??= GetTree().GetNodesInGroup("observation").OfType<Goal>().FirstOrDefault();
+        float currentPotential = -GlobalPosition.DistanceTo(goal.GlobalPosition);
+
+        if (previousPotential is null)
+        {
+            previousPotential = currentPotential;
+            return 0f;
+        }
+
+        float contribution = Weight * ShapingDelta(previousPotential.Value, currentPotential, Gamma);
+        previousPotential = currentPotential;
+        return contribution;
+    }
+
+    public override void Reset() => previousPotential = null;
 }
