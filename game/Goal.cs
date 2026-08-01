@@ -14,7 +14,7 @@ public partial class Goal : Area3D, IObservation
         AddToGroup("observation");
     }
 
-    public Observation GetObservation() => new Observation(ObservationKind.Goal, GlobalPosition);
+    public Observation GetObservation() => new Observation(ObservationKind.Goal, GlobalPosition, Vector3.Zero);
 
     private void OnBodyEntered(Node3D body)
     {

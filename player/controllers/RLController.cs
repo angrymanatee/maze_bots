@@ -20,7 +20,11 @@ public partial class RLController : ControllerBase
 
     public float[] GetObservationVector() =>
         CollectObservations()
-            .SelectMany(observation => new[] { observation.Position.X, observation.Position.Y, observation.Position.Z })
+            .SelectMany(observation => new[]
+            {
+                observation.Position.X, observation.Position.Y, observation.Position.Z,
+                observation.Orientation.X, observation.Orientation.Y, observation.Orientation.Z,
+            })
             .ToArray();
 
     public float PopReward()

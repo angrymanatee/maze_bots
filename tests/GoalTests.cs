@@ -67,5 +67,6 @@ public class GoalTests
 
         AssertThat(observation.Kind).IsEqual(ObservationKind.Goal);
         AssertThat(observation.Position).IsEqual(new Vector3(1, 2, 3));
+        AssertThat(observation.Orientation).IsEqual(Vector3.Zero);
     }
 }

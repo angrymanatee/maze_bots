@@ -21,7 +21,23 @@ public class RLControllerTests
 
         var observations = controller.CollectObservations().ToList();
 
-        AssertThat(observations).Contains(new Observation(ObservationKind.Goal, goal.GlobalPosition));
+        AssertThat(observations).Contains(new Observation(ObservationKind.Goal, goal.GlobalPosition, Vector3.Zero));
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void CollectObservations_IncludesPlayerObservation()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var goStraight = (Node3D)runner.Scene();
+        var game = goStraight.GetNode<GoalReachGame>("GoalReachGame");
+        var player = game.GetChildren().OfType<Player>().Single();
+        var controller = AutoFree(GD.Load<PackedScene>("res://player/controllers/RLController.tscn").Instantiate<RLController>());
+        game.AddChild(controller);
+
+        var observations = controller.CollectObservations().ToList();
+
+        AssertThat(observations).Contains(new Observation(ObservationKind.Player, player.GlobalPosition, -player.GlobalTransform.Basis.Z));
     }
 
     [TestCase]
@@ -38,20 +54,25 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
-    public void GetObservationVector_FlattensGoalPosition()
+    public void GetObservationVector_FlattensPositionAndOrientationForEachObservation()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
         var goStraight = (Node3D)runner.Scene();
         var game = goStraight.GetNode<GoalReachGame>("GoalReachGame");
         var goal = game.GetNode<Goal>("Goal");
+        var player = game.GetChildren().OfType<Player>().Single();
         var controller = AutoFree(new RLController());
         game.AddChild(controller);
+        Vector3 playerForward = -player.GlobalTransform.Basis.Z;
 
         var obs = controller.GetObservationVector();
 
         AssertThat(obs).IsEqual(new float[]
         {
             goal.GlobalPosition.X, goal.GlobalPosition.Y, goal.GlobalPosition.Z,
+            0f, 0f, 0f,
+            player.GlobalPosition.X, player.GlobalPosition.Y, player.GlobalPosition.Z,
+            playerForward.X, playerForward.Y, playerForward.Z,
         });
     }
 
@@ -76,9 +97,11 @@ public class RLControllerTests
         var goStraight = (Node3D)runner.Scene();
         var game = goStraight.GetNode<GoalReachGame>("GoalReachGame");
         var goal = game.GetNode<Goal>("Goal");
+        var player = game.GetChildren().OfType<Player>().Single();
         var controller = AutoFree(GD.Load<PackedScene>("res://player/controllers/RLController.tscn").Instantiate<RLController>());
         game.AddChild(controller);
         var rlAgentNode = controller.GetNode("RLAgent");
+        Vector3 playerForward = -player.GlobalTransform.Basis.Z;
 
         var result = (Godot.Collections.Dictionary)rlAgentNode.Call("get_obs");
         var obs = (float[])result["obs"];
@@ -86,6 +109,9 @@ public class RLControllerTests
         AssertThat(obs).IsEqual(new float[]
         {
             goal.GlobalPosition.X, goal.GlobalPosition.Y, goal.GlobalPosition.Z,
+            0f, 0f, 0f,
+            player.GlobalPosition.X, player.GlobalPosition.Y, player.GlobalPosition.Z,
+            playerForward.X, playerForward.Y, playerForward.Z,
         });
     }
 
