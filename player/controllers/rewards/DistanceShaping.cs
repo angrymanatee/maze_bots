@@ -16,7 +16,14 @@ public partial class DistanceShaping : RewardBase
 
     public override float Evaluate(double delta)
     {
+        // This term lives in the shared controller scene, which can be instantiated before or
+        // without a goal in the tree (e.g. controller-only tests). No goal -> no shaping.
         goal ??= GetTree().GetNodesInGroup("observation").OfType<Goal>().FirstOrDefault();
+        if (goal is null)
+        {
+            return 0f;
+        }
+
         float currentPotential = -GlobalPosition.DistanceTo(goal.GlobalPosition);
 
         if (previousPotential is null)
