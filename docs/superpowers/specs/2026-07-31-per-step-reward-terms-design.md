@@ -1,7 +1,7 @@
 # Per-Step Reward Terms — Design
 
 Date: 2026-07-31
-Status: Approved for planning
+Status: Approved for planning (revised during planning — see Revisions)
 
 ## Motivation
 
@@ -18,7 +18,8 @@ Today all reward is event-driven: `Goal.Winner` and the attacks' `Reward` events
 
 In scope:
 
-- A poll-only reward-term abstraction (`IReward` + `RewardBase`) for per-step terms.
+- A poll-only reward-term abstraction (`IReward` + `RewardBase`) for per-step terms, resettable via
+  the codebase's existing `IResettable` contract.
 - Aggregation of enabled terms once per physics step in `ControllerBase`, feeding the existing
   `reward` bucket.
 - Two concrete terms: `DistanceShaping` (potential-based) and `StepPenalty`.
@@ -29,6 +30,8 @@ Out of scope (deliberately):
   Terminal/discrete rewards keep flowing through signals into the same bucket.
 - No `RewardContext` struct, no `RewardContainer` node (see Rejected alternatives).
 - Geodesic/navmesh distance for shaping — noted as future; first cut is Euclidean.
+- Exact `Φ(terminal)=0` zeroing for non-goal terminals (timeout/death at nonzero distance) — see
+  Terminal handling; deferred as a bounded, minor effect for a goal-reach task.
 
 ## Architecture
 
@@ -53,56 +56,64 @@ inherits the same, provided it sits at **local origin**. Therefore:
 
 - **Player position/orientation** → the term's own `GlobalPosition` / `GlobalTransform.Basis`
   (same source `Player.GetObservation` uses).
-- **Goal position** → the term looks up the `Goal` itself (from the `observation` group in
-  `_Ready`, reads its `GlobalPosition` each step).
+- **Goal position** → the term looks up the `Goal` itself (lazily from the `observation` group on
+  first `Evaluate`, caching the reference; reads its `GlobalPosition` each step).
 
 > Constraint to document at the term level: reward-term nodes must be placed at local origin. An
 > offset node's `GlobalPosition` diverges from the player's and silently corrupts distance terms.
 
-### The only cross-cutting signals: `delta` and `done`
+### The only cross-cutting signal: `delta`
 
-These two can't be self-served without re-coupling every term to the game clock/state, so the
-controller passes them. That is the entire seam:
+The per-step tick is the one thing a term can't self-serve without coupling to the game clock, so
+the controller passes it. That is the entire seam:
 
 ```csharp
 public interface IReward
 {
-    // Reward contribution for this physics step. done == true on the step that ends the episode.
-    float Evaluate(double delta, bool done);
+    // Reward contribution for this physics step.
+    float Evaluate(double delta);
 }
 ```
 
-Two primitives, no struct. If this ever needs a third field, promote to a struct then — not before.
+`done` is deliberately **not** in this signature (see Terminal handling below).
 
 ### `RewardBase`
 
 ```csharp
-public partial class RewardBase : Node3D, IReward
+public partial class RewardBase : Node3D, IReward, IResettable
 {
     [Export] public bool Enabled = true;
-    public virtual float Evaluate(double delta, bool done) => 0f;
+    public virtual float Evaluate(double delta) => 0f;
+    public virtual void Reset() { }
 }
 ```
 
-`Enabled` replaces the group-toggle a container would have given: mix-and-match survives while
-tuning by flipping per-term flags. Subclasses look up their own dependencies (e.g. the goal) in
-`_Ready`.
+- `Enabled` replaces the group-toggle a container would have given: mix-and-match survives while
+  tuning by flipping per-term flags.
+- `Reset` is the codebase's `IResettable` contract (same as `GameRunnerBase`, `TerrainBase`,
+  `MapBase`). Terms with per-episode state override it; the base is a no-op.
+- Subclasses look up their own dependencies (e.g. the goal) lazily.
 
 ### Aggregation loop (`ControllerBase`)
 
 `ControllerBase` gains a `_PhysicsProcess` that sums enabled terms into the bucket:
 
-- In `_Ready`, cache the term list: `GetChildren().OfType<IReward>()` (terms are authored in the
+- In `_Ready`, cache the term list: `GetChildren().OfType<RewardBase>()` (terms are authored in the
   scene, not added at runtime, so a one-time cache is correct). `RLAgent` and other non-term
   children are naturally excluded by `OfType`.
-- Each physics step: `reward += Σ term.Evaluate(delta, done)` for terms with `Enabled == true`,
-  via the existing `AccumulateReward`.
-- `done` must be readable by the base loop. It is currently private to `RLController` (set in
-  `OnGameEnded`, drained by `PopDone`). Lift the terminal flag into `ControllerBase` (e.g. a
-  protected `bool episodeDone` set in a base `OnGameEnded`), so the loop reads it without
-  disturbing `PopDone`'s drain semantics for the bridge.
+- Each physics step: `reward += Σ term.Evaluate(delta)` for terms with `Enabled == true`, via the
+  existing `AccumulateReward`.
+- Expose `ResetRewards()` that calls `Reset()` on each cached term.
 
 `ManualController` inherits the loop; with no term children it sums zero — no special-casing.
+
+### Per-episode reset (explicit, via `IResettable`)
+
+Round end cascades `MapBase.GameEndedCallback` → `MapBase.Reset()` → `GameRunnerBase.Reset()`, which
+re-spawns each player and re-attaches the persistent controller via `Player.SetController`. That
+attach is the per-episode hook. `Player.SetController` calls `controller.ResetRewards()` after the
+controller is added, so every term's `Reset()` runs at the start of each episode — explicit and
+cascade-driven, no reliance on `_EnterTree` or lifecycle side effects.
 
 ## Concrete terms
 
@@ -112,77 +123,84 @@ Potential-based shaping (Ng, Harada & Russell 1999), which is policy-invariant f
 
 $$F = \gamma\,\Phi(s') - \Phi(s), \qquad \Phi(s) = -\,\lVert \text{pos} - \text{goal} \rVert$$
 
+The core math is a pure static helper (unit-testable without Godot):
+
+```csharp
+public static float ShapingDelta(float previousPotential, float currentPotential, float gamma)
+    => gamma * currentPotential - previousPotential;
+```
+
 Exports: `Gamma` (should match the RL discount), `Weight` (scales the whole term). Euclidean
 distance for the first cut; geodesic is future work.
 
-State and reset (terms persist across episodes — the controller instance is reused on reset, so
-`_Ready` runs once; per-episode reset must be internal and is driven by `done`):
+Node behavior (stores `float? previousPotential`):
 
-- Store `previousPotential` as nullable.
-- First `Evaluate` of an episode: `previousPotential` is null → contribute 0, then set it.
-- Subsequent steps: contribute `Weight * (Gamma * Φ(s') - previousPotential)`, then store `Φ(s')`.
-- When `done == true`: treat the terminal as absorbing, `Φ(s') = 0` (consistent with the value
-  bootstrap), contribute `Weight * (0 - previousPotential)`, then reset `previousPotential` to
-  null so the next episode reinitializes cleanly. At the goal this is ≈ the natural value since
-  `Φ(goal) ≈ 0`; the explicit zero matters for non-goal terminals (timeout/death at nonzero
-  distance), avoiding a spurious terminal shaping value.
+- `Evaluate`: lazily resolve the goal; compute `potential = -GlobalPosition.DistanceTo(goalPos)`.
+  If `previousPotential is null` (first step of the episode) → store it and contribute 0. Otherwise
+  contribute `Weight * ShapingDelta(previousPotential, potential, Gamma)`, then store `potential`.
+- `Reset`: `previousPotential = null`.
 
 ### `StepPenalty`
 
 Constant `-c` per physics step (export `Penalty`) to encourage shortest-path. Minimal reference
-term; ignores `done`.
+term; no per-episode state, no `Reset` override.
 
-## Terminal-step ordering (the one detail to pin down)
+## Terminal handling
 
-On the terminating step, three things happen in one physics frame: the event path adds the terminal
-bonus (e.g. goal), `episodeDone` is set via `OnGameEnded`, and the aggregation loop computes shaping
-with `Φ(terminal)=0`. All land in the same bucket; the RL bridge (Sync node) drains reward and done
-together after `_PhysicsProcess`. The risk is intra-frame callback order: the loop must observe
-`episodeDone == true` on the same frame the bridge reports done.
+Potential-based shaping is exactly policy-invariant only with the `Φ(terminal)=0` convention. For a
+goal-reach task this is handled **implicitly** and needs no `done` flag:
 
-Mitigation, in order of preference:
+- Godot emits `Area3D.body_entered` (how `Goal` fires) *after* all `_PhysicsProcess` callbacks in a
+  frame. So on the goal-reach frame the reward loop runs while the player is *at* the goal, where
+  `Φ(s') = -\lVert pos-goal \rVert ≈ 0` already. The ordinary per-step form `γΦ(s') − Φ(s)` is the
+  terminal form to within the goal radius.
+- The mid-frame *synchronous* reset (`MapBase` resets the instant `GameEnded` fires — see
+  `GoalReachGameTests`) makes any `done` flag set in `OnGameEnded` unobservable by the per-step loop
+  without leaking into the next episode. That is why `done` was removed rather than plumbed.
 
-1. Set the controller's process priority so its reward loop runs after physics/signal resolution
-   for the frame, guaranteeing `episodeDone` is visible.
-2. Verify with a headless integration test (below) that the terminal step's reward matches the
-   expected `bonus + Weight * (0 - Φ(s_prev)) - c`.
-
-This is the single item to confirm empirically during implementation.
+Deferred: exact `Φ=0` zeroing for **non-goal** terminals (timeout/death at nonzero distance). If
+wanted later it belongs in a synchronous `OnGameEnded` hook, not the per-step loop. The effect is a
+single bounded transition and is negligible for goal-reaching.
 
 ## Testing
 
-- **Unit (plain C#, no Godot):** factor the shaping math into pure helpers where possible and test
-  `F = γΦ(s') - Φ(s)` including the first-step (0) and `done` (Φ'=0, reset) cases; test
-  `StepPenalty` returns `-c`; test `Enabled == false` contributes 0.
-- **Integration (`[RequireGodotRuntime]`, headless):** with a `DistanceShaping` child on the
-  controller, step the player toward a goal and assert the per-step drained reward telescopes as
-  expected, and that the terminal step matches the ordering expectation above.
+- **Unit (plain C#, no Godot):** `DistanceShaping.ShapingDelta` — the `γΦ(s') − Φ(s)` formula.
+- **Integration (`[RequireGodotRuntime]` + `[TestCategory("Integration")]`, headless):**
+  - `StepPenalty.Evaluate` returns `-Penalty`; `Enabled == false` term contributes 0 in the loop.
+  - `DistanceShaping` over two steps telescopes as expected, first step contributes 0, and `Reset`
+    restores first-step behavior.
+  - `ControllerBase` aggregation sums enabled terms into `reward`; `ResetRewards` cascades.
 
 ## Files
 
-New:
+New (under `player/controllers/rewards/`):
 
-- `player/controllers/rewards/IReward.cs`
-- `player/controllers/rewards/RewardBase.cs`
-- `player/controllers/rewards/DistanceShaping.cs`
-- `player/controllers/rewards/StepPenalty.cs`
-- Corresponding `.tscn` term scenes as needed for editor authoring.
+- `IReward.cs`, `RewardBase.cs`, `DistanceShaping.cs`, `StepPenalty.cs`
+- Term `.tscn` scenes as needed for editor authoring.
 
 Modified:
 
 - `player/controllers/ControllerBase.cs` — cache terms in `_Ready`, add `_PhysicsProcess`
-  aggregation loop, lift `episodeDone` into the base and set it in `OnGameEnded`.
-- `player/controllers/RLController.cs` — use the base `episodeDone` instead of its private `done`
-  (keep `PopDone` drain semantics for the bridge).
+  aggregation loop, add `ResetRewards()`.
+- `player/Player.cs` — `SetController` calls `controller.ResetRewards()` after attach.
 
 ## Rejected alternatives
 
 - **Unify event + poll rewards under one framework** (migrate `Goal`/attacks into terms): pure
   churn; event rewards already land in the same bucket. Rejected — keeps working code as-is and
-  makes `IReward` poll-only (no event buffering).
+  makes `IReward` poll-only.
 - **`RewardContainer` node** grouping terms: the aggregation is ~5 lines and belongs next to the
   `reward` field it mutates; a container only deepens the tree. Its group-toggle value is recovered
   by the per-term `Enabled` flag. Rejected.
 - **`RewardContext` struct** passed to terms: everything spatial is self-served via the rigid
-  controller↔player nesting; only `delta` and `done` remain, passed as primitives. Rejected until
-  a third field justifies it.
+  controller↔player nesting, and the only remaining signal is `delta`, passed as a primitive.
+  Rejected.
+- **`done` flag / `_EnterTree` reset**: `done` is unobservable at loop time given Godot's physics
+  ordering and the synchronous mid-frame reset; per-episode reset is instead explicit via
+  `IResettable.Reset()` driven from `SetController`. Rejected.
+
+## Revisions
+
+- **2026-07-31 (planning):** Dropped `done` from `IReward.Evaluate` (unobservable/unnecessary given
+  physics ordering; terminal handled implicitly). Added `IResettable.Reset()` to `RewardBase` with
+  explicit reset cascade from `Player.SetController`, replacing the `_EnterTree` approach.
