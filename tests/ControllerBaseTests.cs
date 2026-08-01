@@ -84,4 +84,42 @@ public class ControllerBaseTests
 
         controller.OnGameEnded(GameResult.Won, player);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void PhysicsProcess_SumsOnlyEnabledTerms()
+    {
+        var controller = AutoFree(new ControllerBase());
+        var enabled = new StepPenalty { Penalty = 0.1f };      // contributes -0.1
+        var disabled = new StepPenalty { Penalty = 0.5f, Enabled = false };
+        controller.AddChild(enabled);
+        controller.AddChild(disabled);
+        controller._Ready();   // caches term children
+
+        controller._PhysicsProcess(0.016);
+
+        AssertThat(controller.reward).IsEqualApprox(-0.1f, 1e-4f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void ResetRewards_CascadesResetToTerms()
+    {
+        var controller = AutoFree(new ControllerBase());
+        var term = new RecordingResetTerm();
+        controller.AddChild(term);
+        controller._Ready();
+
+        controller.ResetRewards();
+
+        AssertThat(term.ResetCount).IsEqual(1);
+    }
+}
+
+public partial class RecordingResetTerm : RewardBase
+{
+    public int ResetCount;
+    public override void Reset() => ResetCount++;
 }

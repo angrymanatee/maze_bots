@@ -129,6 +129,7 @@ public partial class Player : CharacterBody3D, IDamageable, IObservation
         controller = newController;
         meleeAttack.Reward += controller.AccumulateReward;
         rangedAttack.Reward += controller.AccumulateReward;
+        controller.ResetRewards();
     }
 
 }
