@@ -23,17 +23,26 @@ public class DistanceShapingTests
         AssertThat(delta).IsEqualApprox(0f, 1e-4f);
     }
 
+    // Loads the standalone Goal scene (a bare Area3D that adds itself to the "observation" group
+    // in _Ready) and parents a DistanceShaping term under it. Deliberately avoids GoStraight/
+    // RLController: that scene binds a godot_rl socket and repeated loads destabilise the headless
+    // test host (see the integration-harness note in project memory). This test only needs a live
+    // SceneTree and a Goal in the group, both of which Goal.tscn provides cheaply.
+    private static (DistanceShaping term, Goal goal) BuildGoalScene(ISceneRunner runner, float gamma, float weight)
+    {
+        var goal = (Goal)runner.Scene();
+        var term = AutoFree(new DistanceShaping { Gamma = gamma, Weight = weight });
+        goal.AddChild(term);
+        return (term, goal);
+    }
+
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
     public void Evaluate_FirstStepContributesZero_ThenTelescopes()
     {
-        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
-        var root = (Node3D)runner.Scene();
-        var goal = root.GetNode<GameRunnerBase>("GoalReachGame").GetNode<Goal>("Goal");
-
-        var term = AutoFree(new DistanceShaping { Gamma = 1f, Weight = 1f });
-        root.AddChild(term);
+        using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);
+        var (term, goal) = BuildGoalScene(runner, gamma: 1f, weight: 1f);
 
         // First step primes previous potential (Phi = -2), contributes 0.
         term.GlobalPosition = goal.GlobalPosition + new Vector3(2, 0, 0);
@@ -49,12 +58,8 @@ public class DistanceShapingTests
     [TestCategory("Integration")]
     public void Reset_RestoresFirstStepBehavior()
     {
-        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
-        var root = (Node3D)runner.Scene();
-        var goal = root.GetNode<GameRunnerBase>("GoalReachGame").GetNode<Goal>("Goal");
-
-        var term = AutoFree(new DistanceShaping { Gamma = 1f, Weight = 1f });
-        root.AddChild(term);
+        using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);
+        var (term, goal) = BuildGoalScene(runner, gamma: 1f, weight: 1f);
 
         term.GlobalPosition = goal.GlobalPosition + new Vector3(2, 0, 0);
         term.Evaluate(0.016);          // primes previous potential

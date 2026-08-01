@@ -20,6 +20,29 @@
 - Comments only where the WHY is non-obvious. Full descriptive variable names.
 - Reward-term nodes must sit at local origin (their `GlobalPosition` must equal the player's).
 
+### Integration-test verification methodology (pre-existing harness caveat)
+
+The headless GdUnit4 integration harness is unreliable in this environment (a separate,
+pre-existing bug — see project-memory note `integration-harness-headless-crash`). Two symptoms:
+
+1. Every run exits **1** via an `A task was canceled` teardown, even with zero failing tests.
+2. Running the whole integration suite at once crashes the Godot mono host mid-`SceneRunner.LoadScene`
+   after ~20–30 tests (correlated with repeated `GoStraight`/`RLController` scene loads binding a
+   godot_rl socket). Reproduces on the pristine baseline with no reward code.
+
+Therefore, for THIS plan:
+
+- **Unit tests are authoritative.** Push the meaningful logic into plain-C# helpers (e.g.
+  `ShapingDelta`) so it is covered by the reliable `dotnet test MazeBots.csproj` run.
+- **Integration tests are verified per-file with a `--filter`, never as one giant suite.** Pass
+  criterion is **`Failed: 0`** in the VSTest summary — deliberately ignore the exit-1 teardown
+  artifact. Example:
+  `dotnet test MazeBots.csproj --settings integration.runsettings --filter "FullyQualifiedName~DistanceShapingTests"`.
+- **New integration tests must avoid loading `GoStraight`** (and any RL-socket-bearing scene) where
+  a lighter scene suffices, so they don't add to the crash pressure. `game/Goal.tscn` is a bare
+  Area3D that self-registers in the `observation` group — use it when a term only needs a live tree
+  plus a goal.
+
 ---
 
 ### Task 1: `IReward` + `RewardBase` + `StepPenalty`
@@ -76,7 +99,7 @@ public class StepPenaltyTests
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings`
+Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings --filter "FullyQualifiedName~StepPenaltyTests"`
 Expected: FAIL (compile error — `StepPenalty` / `RewardBase` / `IReward` do not exist).
 
 - [ ] **Step 3: Write minimal implementation**
@@ -127,8 +150,8 @@ public partial class StepPenalty : RewardBase
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings`
-Expected: PASS (both `StepPenaltyTests` cases).
+Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings --filter "FullyQualifiedName~StepPenaltyTests"`
+Expected: `Failed: 0` (both `StepPenaltyTests` cases pass; ignore the exit-1 teardown artifact).
 
 - [ ] **Step 5: Commit**
 
@@ -232,21 +255,18 @@ Wraps the helper: reads own position, looks up the goal, telescopes across steps
 
 - [ ] **Step 1: Write the failing test**
 
-Add to `tests/DistanceShapingTests.cs` (add `using Godot;` and `using System.Linq;` at top):
+Add to `tests/DistanceShapingTests.cs` (add `using Godot;` at top). These load `game/Goal.tscn` (a
+bare Area3D that self-registers in the `observation` group) rather than `GoStraight` — see the
+integration-test methodology in Global Constraints. The term is parented under the loaded Goal so it
+sits in a live `SceneTree`; its position is set directly to simulate the player moving:
 
 ```csharp
-    // Builds: root -> [ agent(Node3D @ agentPos) -> DistanceShaping ], goal(Goal @ goalPos in "observation").
-    private static (DistanceShaping term, Node3D agent) BuildScene(Node root, Vector3 agentPos, Vector3 goalPos)
+    private static (DistanceShaping term, Goal goal) BuildGoalScene(ISceneRunner runner, float gamma, float weight)
     {
-        var goal = new Goal { Position = goalPos };
-        goal.AddToGroup("observation");
-        root.AddChild(goal);
-
-        var agent = new Node3D { Position = agentPos };
-        root.AddChild(agent);
-        var term = new DistanceShaping();
-        agent.AddChild(term);
-        return (term, agent);
+        var goal = (Goal)runner.Scene();
+        var term = AutoFree(new DistanceShaping { Gamma = gamma, Weight = weight });
+        goal.AddChild(term);
+        return (term, goal);
     }
 
     [TestCase]
@@ -254,16 +274,15 @@ Add to `tests/DistanceShapingTests.cs` (add `using Godot;` and `using System.Lin
     [TestCategory("Integration")]
     public void Evaluate_FirstStepContributesZero_ThenTelescopes()
     {
-        var root = AutoFree(new Node3D());
-        var (term, agent) = BuildScene(root, agentPos: new Vector3(2, 0, 0), goalPos: Vector3.Zero);
-        term.Gamma = 1f;
-        term.Weight = 1f;
+        using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);
+        var (term, goal) = BuildGoalScene(runner, gamma: 1f, weight: 1f);
 
         // First step primes previous potential (Phi = -2), contributes 0.
+        term.GlobalPosition = goal.GlobalPosition + new Vector3(2, 0, 0);
         AssertThat(term.Evaluate(0.016)).IsEqual(0f);
 
         // Move closer: Phi(s') = -1. Delta = 1*(-1) - (-2) = 1.
-        agent.Position = new Vector3(1, 0, 0);
+        term.GlobalPosition = goal.GlobalPosition + new Vector3(1, 0, 0);
         AssertThat(term.Evaluate(0.016)).IsEqualApprox(1f, 1e-4f);
     }
 
@@ -272,22 +291,23 @@ Add to `tests/DistanceShapingTests.cs` (add `using Godot;` and `using System.Lin
     [TestCategory("Integration")]
     public void Reset_RestoresFirstStepBehavior()
     {
-        var root = AutoFree(new Node3D());
-        var (term, agent) = BuildScene(root, agentPos: new Vector3(2, 0, 0), goalPos: Vector3.Zero);
+        using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);
+        var (term, goal) = BuildGoalScene(runner, gamma: 1f, weight: 1f);
 
+        term.GlobalPosition = goal.GlobalPosition + new Vector3(2, 0, 0);
         term.Evaluate(0.016);          // primes previous potential
         term.Reset();
 
         // After reset, the next step is again a priming step -> 0.
-        agent.Position = new Vector3(1, 0, 0);
+        term.GlobalPosition = goal.GlobalPosition + new Vector3(1, 0, 0);
         AssertThat(term.Evaluate(0.016)).IsEqual(0f);
     }
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings`
-Expected: FAIL (`Gamma`/`Weight` undefined, `Evaluate` returns base 0 always so telescoping case fails).
+Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings --filter "FullyQualifiedName~DistanceShapingTests"`
+Expected: FAIL — `Gamma`/`Weight` undefined (compile error).
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -332,8 +352,8 @@ public partial class DistanceShaping : RewardBase
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings`
-Expected: PASS (all `DistanceShapingTests`).
+Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings --filter "FullyQualifiedName~DistanceShapingTests"`
+Expected: `Failed: 0` (both integration cases pass, no crash frames; ignore the exit-1 teardown).
 
 - [ ] **Step 5: Commit**
 
@@ -410,7 +430,7 @@ public partial class RecordingResetTerm : RewardBase
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings`
+Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings --filter "FullyQualifiedName~ControllerBaseTests"`
 Expected: FAIL (`ResetRewards` undefined; `_PhysicsProcess` is base no-op so `reward` stays 0).
 
 - [ ] **Step 3: Write minimal implementation**
@@ -470,8 +490,8 @@ controller is attached and wired:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings`
-Expected: PASS (new `ControllerBaseTests` cases and existing suite).
+Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings --filter "FullyQualifiedName~ControllerBaseTests"`
+Expected: `Failed: 0` (new and existing `ControllerBaseTests` cases pass; ignore the exit-1 teardown).
 
 - [ ] **Step 5: Commit**
 
@@ -534,7 +554,7 @@ public class RewardShapingIntegrationTests
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings`
+Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings --filter "FullyQualifiedName~RewardShapingIntegrationTests"`
 Expected: FAIL — `RLController.tscn` has no `DistanceShaping` child yet, so shaping reward stays 0
 (reward does not increase).
 
@@ -549,8 +569,10 @@ Verify the node sits at local origin (no `transform` line under the `DistanceSha
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings`
-Expected: PASS — reward increases after moving toward the goal.
+Run: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj --settings integration.runsettings --filter "FullyQualifiedName~RewardShapingIntegrationTests"`
+Expected: `Failed: 0` — reward increases after moving toward the goal. This test loads `GoStraight`
+(unavoidable for an end-to-end check), so run it in isolation via the filter above — one scene load,
+under the crash threshold.
 
 - [ ] **Step 5: Commit**
 
