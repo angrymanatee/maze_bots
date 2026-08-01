@@ -9,6 +9,7 @@ public class ManualControllerTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetCommand_NoInput_ReturnsNoneActionAndZeroDirection()
     {
         var controller = AutoFree(new ManualController());

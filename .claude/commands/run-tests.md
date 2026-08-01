@@ -1,12 +1,12 @@
 ---
 model: claude-haiku-4-5-20251001
-description: Run the GdUnit4 unit tests for this project. Use when the user asks to run tests, check tests, verify correctness, or confirm things are working.
+description: Run the plain C# GdUnit4 unit tests for this project (fast, no Godot runtime). Use when the user asks to run tests, check tests, verify correctness, or confirm things are working. For tests that need a headless Godot instance, use /run-integration-tests instead.
 ---
 
-Run the GdUnit4 unit tests for this project using a headless Godot instance.
+Run the GdUnit4 unit tests that don't require the Godot runtime (excludes tests tagged
+`[TestCategory("Integration")]`, via the checked-in `.runsettings`).
 
 ```bash
-export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot
 dotnet test MazeBots.csproj 2>&1
 ```
 

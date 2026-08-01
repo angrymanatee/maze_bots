@@ -19,6 +19,7 @@ public class GoalReachGameTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Ready_SpawnsOnePlayerAtSpawnMarkerPosition()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
@@ -33,6 +34,7 @@ public class GoalReachGameTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GoalReached_TransitionsResultToWon_AndGrantsReward()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
@@ -56,6 +58,7 @@ public class GoalReachGameTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AllPlayersDead_TransitionsResultToDied()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
@@ -72,6 +75,7 @@ public class GoalReachGameTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GoalReached_AutomaticallyResetsForNextRound()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
@@ -87,6 +91,7 @@ public class GoalReachGameTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void PlayerDeath_InTheRoundAfterAnAutomaticReset_StillEndsTheRound()
     {
         // Regression test: GameRunnerBase.Reset() used to leave stale Player references in

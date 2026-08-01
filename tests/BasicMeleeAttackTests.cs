@@ -10,6 +10,7 @@ public class BasicMeleeAttackTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Run_StartsDurationTimer_AndShowsTheHitbox()
     {
         using var runner = ISceneRunner.Load("res://player/attacks/BasicMeleeAttack.tscn", true, false);
@@ -26,6 +27,7 @@ public class BasicMeleeAttackTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Run_WhileDurationTimerRunning_IsIgnored()
     {
         using var runner = ISceneRunner.Load("res://player/attacks/BasicMeleeAttack.tscn", true, false);
@@ -41,6 +43,7 @@ public class BasicMeleeAttackTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public async Task DurationTimerTimeout_HidesTheHitbox_AndStopsMonitoring()
     {
         using var runner = ISceneRunner.Load("res://player/attacks/BasicMeleeAttack.tscn", true, false);
@@ -57,6 +60,7 @@ public class BasicMeleeAttackTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AreaBodyEntered_EnemyBody_AppliesDamage_AndEmitsReward()
     {
         using var runner = ISceneRunner.Load("res://player/attacks/BasicMeleeAttack.tscn", true, false);
@@ -80,6 +84,7 @@ public class BasicMeleeAttackTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AreaBodyEntered_NonEnemyBody_DoesNotDamageOrReward()
     {
         using var runner = ISceneRunner.Load("res://player/attacks/BasicMeleeAttack.tscn", true, false);

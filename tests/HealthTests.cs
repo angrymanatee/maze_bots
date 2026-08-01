@@ -9,6 +9,7 @@ public class HealthTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Text_ReflectsCurrentAndMaxHealth()
     {
         var health = AutoFree(new Health());
@@ -19,6 +20,7 @@ public class HealthTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void CurrentHealth_CanBeSetBelowMax()
     {
         var health = AutoFree(new Health());
@@ -29,6 +31,7 @@ public class HealthTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void HighHealth_ModulateIsGreen()
     {
         var health = AutoFree(new Health());
@@ -39,6 +42,7 @@ public class HealthTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void MidHealth_ModulateIsYellow()
     {
         var health = AutoFree(new Health());
@@ -49,6 +53,7 @@ public class HealthTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void LowHealth_ModulateIsRed()
     {
         var health = AutoFree(new Health());
@@ -59,6 +64,7 @@ public class HealthTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void ExactlySeventyPercent_ModulateIsYellow()
     {
         var health = AutoFree(new Health());
@@ -69,6 +75,7 @@ public class HealthTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void TwentyFivePercent_ModulateIsRed()
     {
         var health = AutoFree(new Health());
@@ -79,6 +86,7 @@ public class HealthTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void CurrentHealth_Change_EmitsHealthChanged()
     {
         var health = AutoFree(new Health());
@@ -106,6 +114,7 @@ public class HealthTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void MaxHealth_Change_EmitsHealthChanged()
     {
         var health = AutoFree(new Health());

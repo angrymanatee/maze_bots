@@ -8,6 +8,7 @@ public class ActionBaseTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AccumAndEmitReward_EmitsFromZero()
     {
         var action = AutoFree(new ActionBase());
@@ -22,6 +23,7 @@ public class ActionBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AccumAndEmitReward_SecondCall_CarriesForward()
     {
         var action = AutoFree(new ActionBase());
@@ -37,6 +39,7 @@ public class ActionBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AccumAndEmitReward_NegativeReward_Decrements()
     {
         var action = AutoFree(new ActionBase());
@@ -51,6 +54,7 @@ public class ActionBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void ActionReward_DefaultIsOne()
     {
         var action = AutoFree(new ActionBase());

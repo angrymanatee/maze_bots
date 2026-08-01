@@ -30,9 +30,12 @@ won't tell you:
   `godot` has no C# loader and will error on every `.cs` script reference)
 - Open in editor: `godot-mono -e --path .`
 - Godot 4.7.1 (Mono build at `godot-mono`) and .NET 10.0.302 are installed locally.
-- Run tests: `export GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test
-  MazeBots.csproj` (or the `/run-tests` slash command). `GODOT_BIN` is required for any test tagged
-  `[RequireGodotRuntime]`.
+- Run tests: `dotnet test MazeBots.csproj` (or the `/run-tests` slash command). This runs only the
+  plain C# unit tests, fast and without needing Godot. Tests that touch a `GodotObject`-derived type
+  are tagged `[RequireGodotRuntime]` + `[TestCategory("Integration")]` and are excluded by default
+  (via the checked-in `.runsettings`); run them explicitly with `export
+  GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj
+  --settings integration.runsettings` (or the `/run-integration-tests` slash command).
 
 **⚠️ This project is being edited concurrently from the Godot editor.** Files may change between
 your reads — re-read before editing, and don't assume file state from earlier in a session is still

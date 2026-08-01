@@ -8,6 +8,7 @@ public class BasicRangedAttackTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Ready_EmitsAmmoChanged_WithFullAmmo()
     {
         var attack = AutoFree(new BasicRangedAttack());
@@ -29,6 +30,7 @@ public class BasicRangedAttackTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Run_DecrementsAmmo_AndEmitsAmmoChanged()
     {
         // Run() spawns a projectile via GetTree().CurrentScene, so the attack
@@ -55,6 +57,7 @@ public class BasicRangedAttackTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Run_WithNoAmmoRemaining_DoesNotEmitAmmoChanged()
     {
         using var runner = ISceneRunner.Load("res://player/attacks/BasicRangedAttack.tscn", true, false);

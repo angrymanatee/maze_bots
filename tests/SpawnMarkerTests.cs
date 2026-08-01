@@ -25,6 +25,7 @@ public class SpawnMarkerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Spawn_ReturnsPlayerWithConfiguredTeam()
     {
         var spawnMarker = AutoFree(CreateReadySpawnMarker());
@@ -38,6 +39,7 @@ public class SpawnMarkerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Spawn_CalledTwice_ReturnsTheSamePlayerInstance()
     {
         var spawnMarker = AutoFree(CreateReadySpawnMarker());
@@ -50,6 +52,7 @@ public class SpawnMarkerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void ClearPlayer_WithNoPlayerSpawned_DoesNotThrow()
     {
         var spawnMarker = AutoFree(CreateReadySpawnMarker());
@@ -59,6 +62,7 @@ public class SpawnMarkerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AttachController_GivesSpawnedPlayerAControllerChild()
     {
         // AttachController -> Player.SetController touches nodes Player resolves in its
@@ -78,6 +82,7 @@ public class SpawnMarkerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void ClearPlayer_QueuesTheSpawnedPlayerForDeletion()
     {
         using var runner = ISceneRunner.Load("res://terrain/TerrainBase.tscn", true, false);
@@ -95,6 +100,7 @@ public class SpawnMarkerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void ClearPlayer_ThenSpawn_ReturnsANewPlayerInstance()
     {
         using var runner = ISceneRunner.Load("res://terrain/TerrainBase.tscn", true, false);

@@ -10,6 +10,7 @@ public class GameRunnerBaseTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Result_InitialState_IsInProgress()
     {
         using var runner = ISceneRunner.Load("res://game/GameRunnerBase.tscn", true, false);
@@ -20,6 +21,7 @@ public class GameRunnerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public async Task CountdownTimerFiring_TransitionsResultToTimedOut()
     {
         using var runner = ISceneRunner.Load("res://game/GameRunnerBase.tscn", true, false);
@@ -41,6 +43,7 @@ public class GameRunnerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public async Task CountdownTimerFiringTwice_OnlyEndsRoundOnce()
     {
         using var runner = ISceneRunner.Load("res://game/GameRunnerBase.tscn", true, false);
@@ -62,6 +65,7 @@ public class GameRunnerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Ready_WithRlSyncDisabled_HasNoSyncChild()
     {
         var gameRunner = GD.Load<PackedScene>("res://game/GameRunnerBase.tscn").Instantiate<GameRunnerBase>();
@@ -74,6 +78,7 @@ public class GameRunnerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Ready_WithRlSyncEnabled_AddsSyncChild()
     {
         var gameRunner = GD.Load<PackedScene>("res://game/GameRunnerBase.tscn").Instantiate<GameRunnerBase>();

@@ -9,6 +9,7 @@ public class ControllerBaseTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetCommand_ReturnsDefaultCommand()
     {
         var controller = AutoFree(new ControllerBase());
@@ -19,6 +20,7 @@ public class ControllerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Reinitialize_SetsRewardToZero()
     {
         var controller = AutoFree(new ControllerBase());
@@ -29,6 +31,7 @@ public class ControllerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AccumulateReward_AddsDifference()
     {
         var controller = AutoFree(new ControllerBase());
@@ -38,6 +41,7 @@ public class ControllerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AccumulateReward_IsAdditive()
     {
         var controller = AutoFree(new ControllerBase());
@@ -48,6 +52,7 @@ public class ControllerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AccumulateReward_CanDecrease()
     {
         var controller = AutoFree(new ControllerBase());
@@ -58,6 +63,7 @@ public class ControllerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AccumulateReward_SingleArg_AddsDeltaToReward()
     {
         var controller = AutoFree(new ControllerBase());
@@ -70,6 +76,7 @@ public class ControllerBaseTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void OnGameEnded_DefaultImplementation_DoesNotThrow()
     {
         var controller = AutoFree(new ControllerBase());

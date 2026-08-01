@@ -9,6 +9,7 @@ public class GoalTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void BodyEntered_ViaSceneWiring_FiresWinnerWithPlayer()
     {
         var goal = AutoFree(GD.Load<PackedScene>("res://game/Goal.tscn").Instantiate<Goal>());
@@ -24,6 +25,7 @@ public class GoalTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void BodyEntered_NonPlayerBody_DoesNotFireWinner()
     {
         var goal = AutoFree(GD.Load<PackedScene>("res://game/Goal.tscn").Instantiate<Goal>());
@@ -39,6 +41,7 @@ public class GoalTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void RewardValue_DefaultsToOne()
     {
         var goal = AutoFree(new Goal());
@@ -47,6 +50,7 @@ public class GoalTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Ready_JoinsObservationGroup()
     {
         using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);
@@ -57,6 +61,7 @@ public class GoalTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetObservation_ReturnsGoalKindAndPosition()
     {
         using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);

@@ -9,6 +9,7 @@ public class ProjectileTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void PhysicsProcess_MovesAlongLocalNegativeZ()
     {
         var projectile = AutoFree(new Projectile());
@@ -22,6 +23,7 @@ public class ProjectileTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void PhysicsProcess_BelowLifetime_DoesNotQueueFree()
     {
         var projectile = AutoFree(new Projectile());
@@ -35,6 +37,7 @@ public class ProjectileTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void PhysicsProcess_AliveTimeReachesLifetime_QueuesFree()
     {
         var projectile = AutoFree(new Projectile());
@@ -49,6 +52,7 @@ public class ProjectileTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void BodyEntered_EnemyBody_AppliesDamage_EmitsHitConfirmed_AndQueuesFree()
     {
         var projectile = AutoFree(new Projectile());
@@ -72,6 +76,7 @@ public class ProjectileTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void BodyEntered_NonEnemyBody_DoesNotDamageOrQueueFree()
     {
         var projectile = AutoFree(new Projectile());

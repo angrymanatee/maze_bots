@@ -9,6 +9,7 @@ public class WallTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Size_CanBeSetBeforeReady_NoException()
     {
         // Regression test: Size used to be applied to _collision/_mesh in the
@@ -21,6 +22,7 @@ public class WallTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Size_DefaultsToConfiguredDefault()
     {
         var wall = AutoFree(new Wall());

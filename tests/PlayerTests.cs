@@ -9,6 +9,7 @@ public class PlayerTests
 {
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Ready_JoinsObservationGroup()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -19,6 +20,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetObservation_ReturnsPlayerKindPositionAndForwardOrientation()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -36,6 +38,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetCooldown_Melee_ReturnsMeleeCooldown()
     {
         var player = AutoFree(new Player());
@@ -45,6 +48,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetCooldown_Ranged_ReturnsRangedCooldown()
     {
         var player = AutoFree(new Player());
@@ -54,6 +58,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetCooldown_ActionNone_ReturnsZero()
     {
         var player = AutoFree(new Player());
@@ -64,6 +69,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void GetCooldown_Defaults_ReturnConfiguredExportValues()
     {
         var player = AutoFree(new Player());
@@ -79,6 +85,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Health_ExposesTheSameInstanceAsTheHealthChildNode()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -89,6 +96,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void RangedAttack_ExposesTheSameInstanceAsTheChildNode()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -99,6 +107,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void AccumulateReward_ForwardsToOwnController()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -113,6 +122,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void HealthReachesZero_EmitsDied()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -129,6 +139,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void HealthReachesZero_OnlyEmitsDiedOnce()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -146,6 +157,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void HealthAboveZero_DoesNotEmitDied()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -161,6 +173,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void OnGameEnded_ForwardsToOwnController()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -175,6 +188,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void PhysicsProcess_WithoutController_DoesNotThrow()
     {
         // Regression test: controller used to be auto-wired from a "Controller" child
@@ -188,6 +202,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void SetController_AddsControllerAsChildOfPlayer()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -201,6 +216,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void SetController_WiresMeleeAttackRewardToController()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
@@ -216,6 +232,7 @@ public class PlayerTests
 
     [TestCase]
     [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void SetController_WiresRangedAttackRewardToController()
     {
         using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
