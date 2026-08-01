@@ -12,20 +12,25 @@ public partial class RLController : ControllerBase
     {
         base._Ready();
         rlAgentNode = GetNode("RLAgent");
-        rlAgentNode.Call("init_bridge", Callable.From(GetObservationVector), Callable.From(PopReward));
+        rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward));
     }
 
     public IEnumerable<Observation> CollectObservations() =>
         GetTree().GetNodesInGroup("observation").OfType<IObservation>().Select(o => o.GetObservation());
 
-    public float[] GetObservationVector() =>
-        CollectObservations()
-            .SelectMany(observation => new[]
+    public Godot.Collections.Dictionary GetObservationDict()
+    {
+        var dict = new Godot.Collections.Dictionary();
+        foreach (Observation observation in CollectObservations())
+        {
+            dict[observation.Kind.ToString().ToLowerInvariant()] = new float[]
             {
                 observation.Position.X, observation.Position.Y, observation.Position.Z,
                 observation.Orientation.X, observation.Orientation.Y, observation.Orientation.Z,
-            })
-            .ToArray();
+            };
+        }
+        return dict;
+    }
 
     public float PopReward()
     {

@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://l7xlm8wv7mh8" path="res://ui/Camera.tscn" id="2_oqpfv"]
 [ext_resource type="PackedScene" uid="uid://cupmegf72o2ly" path="res://game/SpawnMarker.tscn" id="3_phpsi"]
 [ext_resource type="PackedScene" uid="uid://d0bn4n1qhcclw" path="res://game/Goal.tscn" id="4_bw4wl"]
-[ext_resource type="PackedScene" path="res://player/controllers/ManualController.tscn" id="4_oqpfv"]
+[ext_resource type="PackedScene" path="res://player/controllers/RLController.tscn" id="4_oqpfv"]
 [ext_resource type="PackedScene" uid="uid://csu5p2bxjpd0q" path="res://player/Player.tscn" id="5_1v6mm"]
 
 [node name="GoStraight" type="Node3D" unique_id=2019234803]
@@ -17,6 +17,7 @@ script = ExtResource("1_8gikf")
 [node name="Camera" parent="Simple" unique_id=304907695 instance=ExtResource("2_oqpfv")]
 
 [node name="GoalReachGame" parent="." unique_id=997214067 instance=ExtResource("2_ex8tq")]
+EnableRlSync = true
 
 [node name="SpawnMarker" parent="GoalReachGame" unique_id=1927561111 instance=ExtResource("3_phpsi")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)

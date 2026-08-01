@@ -54,7 +54,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
-    public void GetObservationVector_FlattensPositionAndOrientationForEachObservation()
+    public void GetObservationDict_GroupsEachObservationByKindName()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
         var goStraight = (Node3D)runner.Scene();
@@ -65,12 +65,15 @@ public class RLControllerTests
         game.AddChild(controller);
         Vector3 playerForward = -player.GlobalTransform.Basis.Z;
 
-        var obs = controller.GetObservationVector();
+        var obs = controller.GetObservationDict();
 
-        AssertThat(obs).IsEqual(new float[]
+        AssertThat((float[])obs["goal"]).IsEqual(new float[]
         {
             goal.GlobalPosition.X, goal.GlobalPosition.Y, goal.GlobalPosition.Z,
             0f, 0f, 0f,
+        });
+        AssertThat((float[])obs["player"]).IsEqual(new float[]
+        {
             player.GlobalPosition.X, player.GlobalPosition.Y, player.GlobalPosition.Z,
             playerForward.X, playerForward.Y, playerForward.Z,
         });
@@ -91,7 +94,7 @@ public class RLControllerTests
 
     [TestCase]
     [RequireGodotRuntime]
-    public void RLAgent_GetObs_ReturnsObservationVectorFromController()
+    public void RLAgent_GetObs_ReturnsObservationDictFromController()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
         var goStraight = (Node3D)runner.Scene();
@@ -104,15 +107,38 @@ public class RLControllerTests
         Vector3 playerForward = -player.GlobalTransform.Basis.Z;
 
         var result = (Godot.Collections.Dictionary)rlAgentNode.Call("get_obs");
-        var obs = (float[])result["obs"];
 
-        AssertThat(obs).IsEqual(new float[]
+        AssertThat((float[])result["goal"]).IsEqual(new float[]
         {
             goal.GlobalPosition.X, goal.GlobalPosition.Y, goal.GlobalPosition.Z,
             0f, 0f, 0f,
+        });
+        AssertThat((float[])result["player"]).IsEqual(new float[]
+        {
             player.GlobalPosition.X, player.GlobalPosition.Y, player.GlobalPosition.Z,
             playerForward.X, playerForward.Y, playerForward.Z,
         });
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    public void RLAgent_GetObsSpace_DeclaresSizePerObservationKey()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var goStraight = (Node3D)runner.Scene();
+        var game = goStraight.GetNode<GoalReachGame>("GoalReachGame");
+        var controller = AutoFree(GD.Load<PackedScene>("res://player/controllers/RLController.tscn").Instantiate<RLController>());
+        game.AddChild(controller);
+        var rlAgentNode = controller.GetNode("RLAgent");
+
+        var obsSpace = (Godot.Collections.Dictionary)rlAgentNode.Call("get_obs_space");
+        var goalSpace = (Godot.Collections.Dictionary)obsSpace["goal"];
+        var playerSpace = (Godot.Collections.Dictionary)obsSpace["player"];
+
+        AssertThat((string)goalSpace["space"]).IsEqual("box");
+        AssertThat((int)((Godot.Collections.Array)goalSpace["size"])[0]).IsEqual(6);
+        AssertThat((string)playerSpace["space"]).IsEqual("box");
+        AssertThat((int)((Godot.Collections.Array)playerSpace["size"])[0]).IsEqual(6);
     }
 
     [TestCase]

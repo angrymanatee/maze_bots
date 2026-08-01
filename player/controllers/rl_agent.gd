@@ -11,7 +11,15 @@ func init_bridge(get_obs: Callable, pop_reward: Callable) -> void:
 
 
 func get_obs() -> Dictionary:
-	return {"obs": _get_obs.call()}
+	return _get_obs.call()
+
+
+func get_obs_space() -> Dictionary:
+	var obs = get_obs()
+	var space = {}
+	for key in obs.keys():
+		space[key] = {"size": [len(obs[key])], "space": "box"}
+	return space
 
 
 func get_reward() -> float:
