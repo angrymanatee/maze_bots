@@ -156,4 +156,24 @@ public class RLControllerTests
         AssertThat((int)rotationSpace["size"]).IsEqual(1);
         AssertThat((string)rotationSpace["action_type"]).IsEqual("continuous");
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void RLAgent_GetObsSpace_DeclaresRaysAndGoalBearing()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var goStraight = (Node3D)runner.Scene();
+        var game = goStraight.GetNode<GoalReachGame>("GoalReachGame");
+        var controller = AutoFree(GD.Load<PackedScene>("res://player/controllers/RLController.tscn").Instantiate<RLController>());
+        game.AddChild(controller);
+        var rlAgentNode = controller.GetNode("RLAgent");
+
+        var obsSpace = (Godot.Collections.Dictionary)rlAgentNode.Call("get_obs_space");
+        var raysSpace = (Godot.Collections.Dictionary)obsSpace["rays"];
+        var bearingSpace = (Godot.Collections.Dictionary)obsSpace["goalbearing"];
+
+        AssertThat((int)((Godot.Collections.Array)raysSpace["size"])[0]).IsEqual(48);
+        AssertThat((int)((Godot.Collections.Array)bearingSpace["size"])[0]).IsEqual(3);
+    }
 }
