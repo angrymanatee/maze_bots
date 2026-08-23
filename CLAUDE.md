@@ -36,6 +36,8 @@ won't tell you:
   (via the checked-in `.runsettings`); run them explicitly with `export
   GODOT_BIN=/Applications/Godot_mono.app/Contents/MacOS/Godot && dotnet test MazeBots.csproj
   --settings integration.runsettings` (or the `/run-integration-tests` slash command).
+- Run the unit test suite before considering any code change done. Only run the integration
+  (Godot-runtime) suite when the user explicitly asks for it.
 
 **⚠️ This project is being edited concurrently from the Godot editor.** Files may change between
 your reads — re-read before editing, and don't assume file state from earlier in a session is still
