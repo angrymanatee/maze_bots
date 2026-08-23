@@ -4,6 +4,8 @@ namespace MazeBots;
 
 public partial class ManualController : ControllerBase
 {
+    [Export] public float AimGain = 4.0f;
+
     public override Command GetCommand()
     {
         Vector2 dir2d = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
@@ -19,7 +21,26 @@ public partial class ManualController : ControllerBase
             action = Action.Ranged;
         }
 
-        return new Command(direction, action);
+        Vector2 aim2d = Input.GetVector("aim_left", "aim_right", "aim_forward", "aim_back");
+        Vector3 aimDirection = ToCameraRelativeDirection(aim2d);
+
+        float turn = 0.0f;
+        if (aimDirection != Vector3.Zero)
+        {
+            float desiredHeading = Mathf.Atan2(-aimDirection.X, -aimDirection.Z);
+            turn = AimToTurnRate(desiredHeading, GlobalRotation.Y, AimGain);
+        }
+
+        return new Command(direction, action, turn);
+    }
+
+    // The plant rate-limits heading, so aiming is an outer loop closing on heading error
+    // and saturating at that limit -- which also keeps the human and the policy subject to
+    // the same MaxTurnRate. A mouse-driven desired heading slots into the same path later.
+    public static float AimToTurnRate(float desiredHeading, float currentHeading, float aimGain)
+    {
+        float headingError = Mathf.Wrap(desiredHeading - currentHeading, -Mathf.Pi, Mathf.Pi);
+        return Mathf.Clamp(aimGain * headingError, -1.0f, 1.0f);
     }
 
     private Vector3 ToCameraRelativeDirection(Vector2 dir2d)
