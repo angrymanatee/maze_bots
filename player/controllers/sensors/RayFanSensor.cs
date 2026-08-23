@@ -177,6 +177,9 @@ public partial class RayFanSensor : Node3D, IObservation
         {
             return;
         }
+        // QueueFree() alone doesn't unparent until the engine's end-of-frame delete-queue
+        // flush, so it would still show up in GetChildren() until then. Detach now, free later.
+        RemoveChild(debugMesh);
         debugMesh.QueueFree();
         debugMesh = null;
     }
