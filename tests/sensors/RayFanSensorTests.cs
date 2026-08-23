@@ -145,4 +145,36 @@ public class RayFanSensorTests
             AssertThat(after[rayIndex * channelCount]).IsEqualApprox(before[source], 0.01f);
         }
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void DebugDraw_TogglingCreatesAndFreesTheMesh()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var goStraight = (Node3D)runner.Scene();
+        var sensor = AutoFree(new RayFanSensor());
+        goStraight.AddChild(sensor);
+
+        AssertThat(sensor.GetChildren().OfType<MeshInstance3D>().Any()).IsFalse();
+
+        sensor.DebugDraw = true;
+        sensor.GetObservation();
+        AssertThat(sensor.GetChildren().OfType<MeshInstance3D>().Any()).IsTrue();
+
+        sensor.DebugDraw = false;
+        sensor.GetObservation();
+        AssertThat(sensor.GetChildren().OfType<MeshInstance3D>().Any()).IsFalse();
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void DebugDraw_DisabledByDefault()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/sensors/RayFanSensor.tscn", true, false);
+        var sensor = (RayFanSensor)runner.Scene();
+
+        AssertThat(sensor.DebugDraw).IsFalse();
+    }
 }

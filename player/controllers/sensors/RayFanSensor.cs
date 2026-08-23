@@ -17,6 +17,21 @@ public partial class RayFanSensor : Node3D, IObservation
     /// those layers are populated, because widening the observation later forces a retrain.
     [Export] public Godot.Collections.Array<int> ClassLayers = new() { 1, 3, 5 };
 
+    /// Runtime-only, and not [Tool]: C# tool scripts need editor assembly reloads and can
+    /// take the editor down on an exception, and this project is edited from the editor
+    /// concurrently. Defaults false so headless training allocates no mesh.
+    [Export] public bool DebugDraw = false;
+
+    private MeshInstance3D debugMesh;
+
+    private static readonly Color MissColour = new(0.3f, 0.3f, 0.3f, 0.35f);
+    private static readonly Color[] ClassColours =
+    {
+        new(1f, 1f, 1f),        // world
+        new(1f, 0.55f, 0.1f),   // enemy
+        new(1f, 0.2f, 0.2f),    // trap
+    };
+
     public override void _Ready()
     {
         base._Ready();
@@ -67,25 +82,103 @@ public partial class RayFanSensor : Node3D, IObservation
         PhysicsDirectSpaceState3D spaceState = GetWorld3D().DirectSpaceState;
         Vector3[] directions = RayDirections(NumRays);
 
+        var worldDirections = new Vector3[NumRays];
+        var hitDistances = new float[NumRays];
+        var hitChannels = new int[NumRays];
+
         for (int rayIndex = 0; rayIndex < directions.Length; rayIndex++)
         {
             Vector3 worldDirection = GlobalTransform.Basis * directions[rayIndex];
+            worldDirections[rayIndex] = worldDirection;
+            hitChannels[rayIndex] = -1;
+
             var query = PhysicsRayQueryParameters3D.Create(
                 origin, origin + worldDirection * RayLength, collisionMask);
             Godot.Collections.Dictionary hit = spaceState.IntersectRay(query);
 
-            float[] encoded = hit.Count == 0
-                ? new float[classLayers.Length]
-                : EncodeHit(
-                    origin.DistanceTo((Vector3)hit["position"]),
-                    RayLength,
-                    LayerNumberOf(hit, classLayers),
-                    classLayers);
+            // values is zero-initialised, so a miss needs no write -- all-zero is the encoding.
+            if (hit.Count == 0)
+            {
+                continue;
+            }
 
-            encoded.CopyTo(values, rayIndex * classLayers.Length);
+            float distance = origin.DistanceTo((Vector3)hit["position"]);
+            int layerNumber = LayerNumberOf(hit, classLayers);
+            EncodeHit(distance, RayLength, layerNumber, classLayers)
+                .CopyTo(values, rayIndex * classLayers.Length);
+
+            hitDistances[rayIndex] = distance;
+            hitChannels[rayIndex] = System.Array.IndexOf(classLayers, layerNumber);
+        }
+
+        if (DebugDraw)
+        {
+            DrawDebugFan(origin, worldDirections, hitDistances, hitChannels);
+        }
+        else
+        {
+            ClearDebugMesh();
         }
 
         return new Observation(ObservationKind.Rays, values);
+    }
+
+    private MeshInstance3D EnsureDebugMesh()
+    {
+        if (debugMesh is not null)
+        {
+            return debugMesh;
+        }
+
+        debugMesh = new MeshInstance3D
+        {
+            Mesh = new ImmediateMesh(),
+            // ImmediateMesh vertices are mesh-local, but this sensor rotates with the player.
+            // TopLevel detaches the mesh from the parent transform so world-space hit points
+            // can be fed straight in, instead of counter-rotating against the rays.
+            TopLevel = true,
+            MaterialOverride = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                // Without this the per-vertex colours are discarded and every ray draws white.
+                VertexColorUseAsAlbedo = true,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            },
+        };
+        AddChild(debugMesh);
+        debugMesh.GlobalTransform = Transform3D.Identity;
+        return debugMesh;
+    }
+
+    private void DrawDebugFan(Vector3 origin, Vector3[] worldDirections, float[] hitDistances, int[] hitChannels)
+    {
+        var mesh = (ImmediateMesh)EnsureDebugMesh().Mesh;
+        mesh.ClearSurfaces();
+        mesh.SurfaceBegin(Mesh.PrimitiveType.Lines);
+        for (int rayIndex = 0; rayIndex < worldDirections.Length; rayIndex++)
+        {
+            bool isHit = hitChannels[rayIndex] >= 0;
+            float length = isHit ? hitDistances[rayIndex] : RayLength;
+            Color colour = isHit
+                ? ClassColours[hitChannels[rayIndex] % ClassColours.Length]
+                : MissColour;
+
+            mesh.SurfaceSetColor(colour);
+            mesh.SurfaceAddVertex(origin);
+            mesh.SurfaceSetColor(colour);
+            mesh.SurfaceAddVertex(origin + worldDirections[rayIndex] * length);
+        }
+        mesh.SurfaceEnd();
+    }
+
+    private void ClearDebugMesh()
+    {
+        if (debugMesh is null)
+        {
+            return;
+        }
+        debugMesh.QueueFree();
+        debugMesh = null;
     }
 
     private static uint CollisionMaskFor(int[] classLayers)
