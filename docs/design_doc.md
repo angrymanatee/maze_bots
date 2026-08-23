@@ -53,16 +53,23 @@ The player has a set of actions they can do.
 
 ### Actions
 
-* [ ] Determine action space
-* [ ] Implement action taking
+* [x] Determine action space
+* [x] Implement action taking
+
+Action space is body-frame: `movement` (forward, strafe) + `rotation`, replacing the old
+world-frame `direction`. `Player` now has a rate-limited turn actuator, making heading an
+observable/actionable state rather than a `LookAt` side-effect of the movement command.
 
 ### Observations
 
-* [ ] Determine Observation space
-    * Local map?
-    * Graph information of nearby enemies?
-    * Pointer to goal?
-    * Navigation Mesh?
+* [x] Determine Observation space
+
+Observation space is body-frame: a ray fan (16 rays × `{world, enemy, trap}` class channels; the
+`enemy`/`trap` channels are reserved and currently always zero, since no enemies or traps exist
+yet) plus a body-frame goal bearing (cos, sin, log-range). Both are egocentric/rotation-equivariant
+rather than absolute world-frame poses. Enemy graph observations were deferred (no enemies exist
+yet); a nav-mesh/BEV-occupancy-grid approach was considered and rejected. See
+`docs/superpowers/specs/2026-08-22-local-world-sensor-design.md` for full rationale.
 
 ### RL Algorithm
 

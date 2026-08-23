@@ -16,12 +16,12 @@ public class RLControllerTests
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
         var controller = (RLController)runner.Scene();
 
-        // Remove observation nodes to test the empty case
         foreach (var child in controller.GetChildren().OfType<Node>().ToList())
         {
             if (child.IsInGroup("observation"))
             {
                 controller.RemoveChild(child);
+                AutoFree(child);
             }
         }
 
