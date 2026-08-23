@@ -67,14 +67,18 @@ public enum Action
 
 public struct Command
 {
-
     public Vector3 direction;
     public Action action = Action.None;
 
-    public Command(Vector3? direction = null, Action action = Action.None)
+    // Normalised turn rate in [-1, 1], scaled by Player.MaxTurnRate. Heading is a
+    // separate actuator from movement: deriving it from the movement direction makes
+    // it an integrator of the action's own bearing under body-frame actions.
+    public float turn = 0.0f;
+
+    public Command(Vector3? direction = null, Action action = Action.None, float turn = 0.0f)
     {
         this.direction = direction ?? Vector3.Zero;
         this.action = action;
+        this.turn = turn;
     }
-
 }

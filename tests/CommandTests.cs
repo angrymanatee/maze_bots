@@ -29,4 +29,20 @@ public class CommandTests
         AssertThat(cmd.direction).IsEqual(dir);
         AssertThat(cmd.action).IsEqual(Action.Ranged);
     }
+
+    [TestCase]
+    public void Constructor_DefaultsTurnToZero()
+    {
+        var cmd = new Command(direction: Godot.Vector3.Right, action: Action.None);
+
+        AssertThat(cmd.turn).IsEqual(0.0f);
+    }
+
+    [TestCase]
+    public void Constructor_StoresTurn()
+    {
+        var cmd = new Command(direction: Godot.Vector3.Right, action: Action.None, turn: -0.5f);
+
+        AssertThat(cmd.turn).IsEqual(-0.5f);
+    }
 }

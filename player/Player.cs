@@ -14,6 +14,7 @@ public partial class Player : CharacterBody3D, IDamageable, IObservation
     [Export] public Team Team = Team.A;
 
     [Export] public float MovementSpeed = 5.0f;
+    [Export] public float MaxTurnRate = 3.0f;
     [Export] public float CooldownSpeedFraction = 0.5f;
 
     [Export] public float MeleeCooldown = 0.5f;
@@ -73,10 +74,7 @@ public partial class Player : CharacterBody3D, IDamageable, IObservation
                 }
             }
 
-            if (command.direction != Vector3.Zero)
-            {
-                LookAt(Position + command.direction, Vector3.Up);
-            }
+            RotateY(command.turn * MaxTurnRate * (float)delta);
 
         }
 

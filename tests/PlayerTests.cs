@@ -5,8 +5,14 @@ using static GdUnit4.Assertions;
 namespace MazeBots;
 
 [TestSuite]
-public class PlayerTests
+public partial class PlayerTests
 {
+    private partial class FixedCommandController : ControllerBase
+    {
+        public Command Next;
+
+        public override Command GetCommand() => Next;
+    }
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
@@ -243,5 +249,44 @@ public class PlayerTests
         player.RangedAttack.AccumAndEmitReward(1.5f);
 
         AssertThat(controller.reward).IsEqual(1.5f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void PhysicsProcess_WithTurnCommand_RotatesAtMaxTurnRate()
+    {
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+        player.MaxTurnRate = 2.0f;
+        var controller = AutoFree(new FixedCommandController());
+        player.SetController(controller);
+        controller.Next = new Command(turn: 1.0f);
+        float startingYaw = player.Rotation.Y;
+
+        player._PhysicsProcess(0.5);
+
+        AssertThat(player.Rotation.Y - startingYaw).IsEqualApprox(1.0f, 0.001f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void PhysicsProcess_WithPureMovementCommand_LeavesHeadingUnchanged()
+    {
+        // Regression test for the integrator failure mode: heading used to be set by
+        // LookAt(movement direction), which under body-frame actions makes theta a running
+        // sum of the action's own bearing. Movement must not touch heading.
+        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
+        var player = (Player)runner.Scene();
+        var controller = AutoFree(new FixedCommandController());
+        player.SetController(controller);
+        controller.Next = new Command(direction: Vector3.Right, turn: 0.0f);
+        float startingYaw = player.Rotation.Y;
+
+        player._PhysicsProcess(0.016);
+        player._PhysicsProcess(0.016);
+
+        AssertThat(player.Rotation.Y).IsEqualApprox(startingYaw, 0.0001f);
     }
 }
