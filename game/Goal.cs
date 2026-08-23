@@ -2,7 +2,7 @@ using Godot;
 
 namespace MazeBots;
 
-public partial class Goal : Area3D, IObservation
+public partial class Goal : Area3D
 {
     [Export] public float RewardValue = 1.0f;
 
@@ -11,10 +11,8 @@ public partial class Goal : Area3D, IObservation
     public override void _Ready()
     {
         base._Ready();
-        AddToGroup("observation");
+        AddToGroup("goal");
     }
-
-    public Observation GetObservation() => new Observation(ObservationKind.Goal, GlobalPosition, Vector3.Zero);
 
     private void OnBodyEntered(Node3D body)
     {

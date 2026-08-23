@@ -16,35 +16,6 @@ public partial class PlayerTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public void Ready_JoinsObservationGroup()
-    {
-        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
-        var player = (Player)runner.Scene();
-
-        AssertThat(player.IsInGroup("observation")).IsTrue();
-    }
-
-    [TestCase]
-    [RequireGodotRuntime]
-    [TestCategory("Integration")]
-    public void GetObservation_ReturnsPlayerKindPositionAndForwardOrientation()
-    {
-        using var runner = ISceneRunner.Load("res://player/Player.tscn", true, false);
-        var player = (Player)runner.Scene();
-        player.GlobalPosition = new Vector3(1, 2, 3);
-        player.LookAt(player.GlobalPosition + Vector3.Right, Vector3.Up);
-        Vector3 expectedForward = -player.GlobalTransform.Basis.Z;
-
-        Observation observation = player.GetObservation();
-
-        AssertThat(observation.Kind).IsEqual(ObservationKind.Player);
-        AssertThat(observation.Position).IsEqual(new Vector3(1, 2, 3));
-        AssertThat(observation.Orientation).IsEqual(expectedForward);
-    }
-
-    [TestCase]
-    [RequireGodotRuntime]
-    [TestCategory("Integration")]
     public void GetCooldown_Melee_ReturnsMeleeCooldown()
     {
         var player = AutoFree(new Player());

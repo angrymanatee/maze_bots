@@ -18,7 +18,7 @@ public partial class DistanceShaping : RewardBase
     {
         // This term lives in the shared controller scene, which can be instantiated before or
         // without a goal in the tree (e.g. controller-only tests). No goal -> no shaping.
-        goal ??= GetTree().GetNodesInGroup("observation").OfType<Goal>().FirstOrDefault();
+        goal ??= GetTree().GetNodesInGroup("goal").OfType<Goal>().FirstOrDefault();
         if (goal is null)
         {
             return 0f;

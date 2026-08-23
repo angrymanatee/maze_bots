@@ -33,11 +33,7 @@ public partial class RLController : ControllerBase
         var dict = new Godot.Collections.Dictionary();
         foreach (Observation observation in CollectObservations())
         {
-            dict[observation.Kind.ToString().ToLowerInvariant()] = new float[]
-            {
-                observation.Position.X, observation.Position.Y, observation.Position.Z,
-                observation.Orientation.X, observation.Orientation.Y, observation.Orientation.Z,
-            };
+            dict[observation.Kind.ToString().ToLowerInvariant()] = observation.Values;
         }
         return dict;
     }

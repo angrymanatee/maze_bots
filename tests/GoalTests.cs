@@ -51,27 +51,11 @@ public class GoalTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public void Ready_JoinsObservationGroup()
+    public void Ready_JoinsGoalGroup()
     {
         using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);
         var goal = (Goal)runner.Scene();
 
-        AssertThat(goal.IsInGroup("observation")).IsTrue();
-    }
-
-    [TestCase]
-    [RequireGodotRuntime]
-    [TestCategory("Integration")]
-    public void GetObservation_ReturnsGoalKindAndPosition()
-    {
-        using var runner = ISceneRunner.Load("res://game/Goal.tscn", true, false);
-        var goal = (Goal)runner.Scene();
-        goal.GlobalPosition = new Vector3(1, 2, 3);
-
-        Observation observation = goal.GetObservation();
-
-        AssertThat(observation.Kind).IsEqual(ObservationKind.Goal);
-        AssertThat(observation.Position).IsEqual(new Vector3(1, 2, 3));
-        AssertThat(observation.Orientation).IsEqual(Vector3.Zero);
+        AssertThat(goal.IsInGroup("goal")).IsTrue();
     }
 }

@@ -9,7 +9,7 @@ namespace MazeBots;
 public class RewardShapingIntegrationTests
 {
     // End-to-end: the DistanceShaping term baked into RLController.tscn, running inside a real
-    // level, finds the level's Goal via the "observation" group and reads its own GlobalPosition
+    // level, finds the level's Goal via the "goal" group and reads its own GlobalPosition
     // (which tracks the player, since the term is nested at local origin under the controller).
     [TestCase]
     [RequireGodotRuntime]

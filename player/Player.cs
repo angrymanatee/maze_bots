@@ -7,7 +7,7 @@ public enum Team
     None, NEUTRAL, A, B, C, D
 }
 
-public partial class Player : CharacterBody3D, IDamageable, IObservation
+public partial class Player : CharacterBody3D, IDamageable
 {
     [Signal] public delegate void DiedEventHandler(Player player);
 
@@ -38,10 +38,7 @@ public partial class Player : CharacterBody3D, IDamageable, IObservation
         meleeAttack = GetNode<BasicMeleeAttack>("BasicMeleeAttack");
         rangedAttack = GetNode<BasicRangedAttack>("BasicRangedAttack");
         health.HealthChanged += OnHealthChanged;
-        AddToGroup("observation");
     }
-
-    public Observation GetObservation() => new Observation(ObservationKind.Player, GlobalPosition, -GlobalTransform.Basis.Z);
 
     public override void _PhysicsProcess(double delta)
     {

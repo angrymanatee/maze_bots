@@ -1,5 +1,3 @@
-using Godot;
-
 namespace MazeBots;
 
 public interface IObservation
@@ -9,20 +7,21 @@ public interface IObservation
 
 public enum ObservationKind
 {
-    Goal,
-    Player,
+    Rays,
+    GoalBearing,
 }
 
 public struct Observation
 {
     public ObservationKind Kind;
-    public Vector3 Position;
-    public Vector3 Orientation;
 
-    public Observation(ObservationKind kind, Vector3 position, Vector3 orientation)
+    /// Variable-width payload, keyed into the RL bridge dict by the lowercased kind name.
+    /// Width is fixed per kind but differs between kinds, which is why this is not a pose.
+    public float[] Values;
+
+    public Observation(ObservationKind kind, float[] values)
     {
         Kind = kind;
-        Position = position;
-        Orientation = orientation;
+        Values = values;
     }
 }

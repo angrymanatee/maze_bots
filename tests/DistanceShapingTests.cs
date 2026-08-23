@@ -23,7 +23,7 @@ public class DistanceShapingTests
         AssertThat(delta).IsEqualApprox(0f, 1e-4f);
     }
 
-    // Loads the standalone Goal scene (a bare Area3D that adds itself to the "observation" group
+    // Loads the standalone Goal scene (a bare Area3D that adds itself to the "goal" group
     // in _Ready) and parents a DistanceShaping term under it. Deliberately avoids GoStraight/
     // RLController: that scene binds a godot_rl socket and repeated loads destabilise the headless
     // test host (see the integration-harness note in project memory). This test only needs a live
