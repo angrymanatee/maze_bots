@@ -6,6 +6,10 @@ namespace MazeBots;
 
 public partial class RLController : ControllerBase
 {
+    /// Runtime-only: prints one line per action pull and one per observation pull to the
+    /// Godot console. Defaults false so headless training doesn't flood stdout.
+    [Export] public bool DebugLog = false;
+
     private Node rlAgentNode;
     private bool done;
 
@@ -31,10 +35,19 @@ public partial class RLController : ControllerBase
     public Godot.Collections.Dictionary GetObservationDict()
     {
         var dict = new Godot.Collections.Dictionary();
+        var logParts = DebugLog ? new List<string>() : null;
         foreach (Observation observation in CollectObservations())
         {
-            dict[observation.Kind.ToString().ToLowerInvariant()] = observation.Values;
+            string key = observation.Kind.ToString().ToLowerInvariant();
+            dict[key] = observation.Values;
+            logParts?.Add($"{key}=[{string.Join(",", observation.Values.Select(v => v.ToString("F2")))}]");
         }
+
+        if (DebugLog)
+        {
+            LogDebug("observation", string.Join(" ", logParts));
+        }
+
         return dict;
     }
 
@@ -68,6 +81,14 @@ public partial class RLController : ControllerBase
             turn = (float)((Godot.Collections.Array)action["rotation"])[0];
         }
 
+        if (DebugLog)
+        {
+            LogDebug("action", $"movement=({forward:F2},{strafe:F2}) rotation={turn:F2}");
+        }
+
         return new Command(worldDirection, Action.None, turn);
     }
+
+    private void LogDebug(string label, string details) =>
+        GD.Print($"[RLController t={Time.GetTicksMsec() / 1000.0:F3}s pos={GlobalPosition}] {label}: {details}");
 }
