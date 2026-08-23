@@ -1,7 +1,7 @@
 # Local-World Sensor — Design
 
 Date: 2026-08-22
-Status: Awaiting review
+Status: Approved for planning
 
 ## Motivation
 
@@ -206,7 +206,18 @@ A full ring rather than a forward cone: the plant is holonomic (the agent strafe
 full speed), so a cone would leave a blind spot it can move straight into.
 
 **Exports:** `NumRays` (16), `RayLength` (10 m), `RayHeight` (0.5 m above the node origin, to clear
-the floor), `CollisionMask`, `ClassLayers`, `DebugDraw` (false).
+the floor), `ClassLayers`, `DebugDraw` (false).
+
+`ClassLayers` is a `Godot.Collections.Array<int>` of **1-based physics layer numbers**, matching
+`project.godot`'s `layer_1`..`layer_5`. An ordered array rather than a `PropertyHint.Flags`
+bitmask: a bitmask carries no ordering, so channel indices would depend on bit-iteration order
+rather than on anything the author controls. Array position *is* the channel index — a stable,
+inspectable contract. Reordering the array permutes the observation and invalidates checkpoints,
+which is exactly the sort of change that should require an explicit edit.
+
+There is no separate `CollisionMask` export. The ray mask is derived as the bitwise OR of
+`ClassLayers`, so a layer cannot be an occluder without also being classifiable — one source of
+truth, no configuration that silently encodes a hit as a miss.
 
 **Encoding.** For each ray and each class layer $c$, emit
 
@@ -223,8 +234,8 @@ matches the addon's `_get_raycast_distance` convention and the ML-Agents ray-sen
 Queries go through `GetWorld3D().DirectSpaceState.IntersectRay(...)` with the player's own RID
 excluded.
 
-**Reserved channels.** `ClassLayers` defaults to `{world, trap, enemy}` — all three are already
-named in `project.godot`, but only `world` is populated. Widening the observation later
+**Reserved channels.** `ClassLayers` defaults to `{1, 3, 5}` — `world`, `enemy`, `trap`. All three
+are already named in `project.godot`, but only `world` is populated. Widening the observation later
 invalidates every trained checkpoint, so the 32 always-zero floats are cheaper than a forced
 retrain. Width: $16 \times 3 = 48$.
 
@@ -290,7 +301,7 @@ will need updating alongside this change: `tests/PlayerTests.cs`, `tests/GoalTes
 
 | Key | Width | Contents |
 |---|---|---|
-| `rays` | 48 | $16$ rays $\times$ $\{$world, trap, enemy$\}$ |
+| `rays` | 48 | $16$ rays $\times$ $\{$world, enemy, trap$\}$ |
 | `goalbearing` | 3 | $\cos\theta_{\text{rel}}, \sin\theta_{\text{rel}}, \log(1+d)$ |
 
 Total 51 floats, all in $[-1,1]$ except $\log(1+d)$. Action space grows from 2 to 3.
