@@ -211,35 +211,62 @@ public class RLControllerTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public void GetCommand_ReadsDirectionFromRLAgentAction()
+    public void GetCommand_ConvertsBodyFrameMovementToWorldFrame()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
+        controller.Rotation = new Vector3(0f, Mathf.Pi / 2f, 0f);
+        var rlAgentNode = controller.GetNode("RLAgent");
+        var action = new Godot.Collections.Dictionary
+        {
+            ["movement"] = new Godot.Collections.Array { 1.0f, 0.0f },
+            ["rotation"] = new Godot.Collections.Array { 0.0f },
+        };
+        rlAgentNode.Call("set_action", action);
+
+        var command = controller.GetCommand();
+
+        // Body forward is -Z. Yawed +90 degrees about Y, that maps to world -X.
+        AssertThat(command.direction.X).IsEqualApprox(-1.0f, 0.001f);
+        AssertThat(command.direction.Z).IsEqualApprox(0.0f, 0.001f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void GetCommand_ReadsRotationIntoTurn()
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
         var controller = (RLController)runner.Scene();
         var rlAgentNode = controller.GetNode("RLAgent");
         var action = new Godot.Collections.Dictionary
         {
-            ["direction"] = new Godot.Collections.Array { 0.5f, -0.25f },
+            ["movement"] = new Godot.Collections.Array { 0.0f, 0.0f },
+            ["rotation"] = new Godot.Collections.Array { -0.75f },
         };
         rlAgentNode.Call("set_action", action);
 
         var command = controller.GetCommand();
 
-        AssertThat(command.direction).IsEqual(new Godot.Vector3(0.5f, 0f, -0.25f));
+        AssertThat(command.turn).IsEqualApprox(-0.75f, 0.001f);
     }
 
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public void RLAgent_GetActionSpace_ReturnsDirectionContinuousSpace()
+    public void RLAgent_GetActionSpace_DeclaresMovementAndRotation()
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
         var controller = (RLController)runner.Scene();
         var rlAgentNode = controller.GetNode("RLAgent");
 
         var actionSpace = (Godot.Collections.Dictionary)rlAgentNode.Call("get_action_space");
-        var directionSpace = (Godot.Collections.Dictionary)actionSpace["direction"];
+        var movementSpace = (Godot.Collections.Dictionary)actionSpace["movement"];
+        var rotationSpace = (Godot.Collections.Dictionary)actionSpace["rotation"];
 
-        AssertThat((int)directionSpace["size"]).IsEqual(2);
-        AssertThat((string)directionSpace["action_type"]).IsEqual("continuous");
+        AssertThat((int)movementSpace["size"]).IsEqual(2);
+        AssertThat((string)movementSpace["action_type"]).IsEqual("continuous");
+        AssertThat((int)rotationSpace["size"]).IsEqual(1);
+        AssertThat((string)rotationSpace["action_type"]).IsEqual("continuous");
     }
 }

@@ -34,7 +34,8 @@ func get_done() -> bool:
 
 func get_action_space() -> Dictionary:
 	return {
-		"direction": {"size": 2, "action_type": "continuous"},
+		"movement": {"size": 2, "action_type": "continuous"},
+		"rotation": {"size": 1, "action_type": "continuous"},
 	}
 
 
