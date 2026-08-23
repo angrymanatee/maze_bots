@@ -1,4 +1,3 @@
-using Godot;
 using System.Linq;
 
 namespace MazeBots;
@@ -6,6 +5,15 @@ namespace MazeBots;
 public partial class GoalReachGame : GameRunnerBase
 {
     private int aliveCount;
+
+    public override void _Ready()
+    {
+        base._Ready();
+        foreach (Goal goal in GetChildren().OfType<Goal>())
+        {
+            goal.Winner += player => OnGoalWinner(player, goal.RewardValue);
+        }
+    }
 
     public override void Reset()
     {
@@ -15,12 +23,6 @@ public partial class GoalReachGame : GameRunnerBase
         {
             player.Died += OnPlayerDied;
         }
-
-        foreach (Goal goal in GetChildren().OfType<Goal>())
-        {
-            goal.Winner += (Player player) => OnGoalWinner(player, goal.RewardValue);
-        }
-
     }
 
     private void OnGoalWinner(Player player, float rewardValue)
