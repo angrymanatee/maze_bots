@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://l7xlm8wv7mh8" path="res://ui/Camera.tscn" id="2_oqpfv"]
 [ext_resource type="PackedScene" uid="uid://cupmegf72o2ly" path="res://game/SpawnMarker.tscn" id="3_phpsi"]
 [ext_resource type="PackedScene" uid="uid://d0bn4n1qhcclw" path="res://game/Goal.tscn" id="4_bw4wl"]
-[ext_resource type="PackedScene" path="res://player/controllers/RLController.tscn" id="4_oqpfv"]
+[ext_resource type="PackedScene" uid="uid://bec6y00ausvod" path="res://player/controllers/RLController.tscn" id="4_oqpfv"]
 [ext_resource type="PackedScene" uid="uid://csu5p2bxjpd0q" path="res://player/Player.tscn" id="5_1v6mm"]
 
 [node name="GoStraight" type="Node3D" unique_id=2019234803]
@@ -26,3 +26,4 @@ ControllerScene = ExtResource("4_oqpfv")
 
 [node name="Goal" parent="GoalReachGame" unique_id=1049222619 instance=ExtResource("4_bw4wl")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+RewardValue = 10.0
