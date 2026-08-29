@@ -16,6 +16,7 @@ public partial class RLController : ControllerBase
     public override void _Ready()
     {
         base._Ready();
+        DebugLog = RLConfig.GetBool("rl_controller", "debug_log", DebugLog);
         rlAgentNode = GetNode("RLAgent");
         rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward), Callable.From(PopDone));
     }

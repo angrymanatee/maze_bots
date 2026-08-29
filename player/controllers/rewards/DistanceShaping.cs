@@ -11,6 +11,14 @@ public partial class DistanceShaping : RewardBase
     private Goal goal;
     private float? previousPotential;
 
+    public override void _Ready()
+    {
+        base._Ready();
+        Enabled = RLConfig.GetBool("distance_shaping", "enabled", Enabled);
+        Gamma = RLConfig.GetFloat("distance_shaping", "gamma", Gamma);
+        Weight = RLConfig.GetFloat("distance_shaping", "weight", Weight);
+    }
+
     public static float ShapingDelta(float previousPotential, float currentPotential, float gamma)
         => gamma * currentPotential - previousPotential;
 

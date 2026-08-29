@@ -5,6 +5,8 @@ namespace MazeBots;
 
 public partial class RayFanSensor : Node3D, IObservation
 {
+    [Export] public bool Enabled = true;
+
     [Export] public int NumRays = 16;
     [Export] public float RayLength = 10.0f;
 
@@ -35,6 +37,14 @@ public partial class RayFanSensor : Node3D, IObservation
     public override void _Ready()
     {
         base._Ready();
+        Enabled = RLConfig.GetBool("ray_fan_sensor", "enabled", Enabled);
+        NumRays = RLConfig.GetInt("ray_fan_sensor", "num_rays", NumRays);
+        RayLength = RLConfig.GetFloat("ray_fan_sensor", "ray_length", RayLength);
+        RayHeight = RLConfig.GetFloat("ray_fan_sensor", "ray_height", RayHeight);
+        if (!Enabled)
+        {
+            return;
+        }
         AddToGroup("observation");
     }
 

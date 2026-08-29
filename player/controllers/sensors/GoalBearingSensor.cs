@@ -5,11 +5,18 @@ namespace MazeBots;
 
 public partial class GoalBearingSensor : Node3D, IObservation
 {
+    [Export] public bool Enabled = true;
+
     private Goal goal;
 
     public override void _Ready()
     {
         base._Ready();
+        Enabled = RLConfig.GetBool("goal_bearing_sensor", "enabled", Enabled);
+        if (!Enabled)
+        {
+            return;
+        }
         AddToGroup("observation");
     }
 
