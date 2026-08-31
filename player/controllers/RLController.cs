@@ -52,8 +52,12 @@ public partial class RLController : ControllerBase
         return dict;
     }
 
+    // sync.gd calls this once per agent decision step (via _get_reward_from_agents ->
+    // agent.get_reward()), so this is the agent's MDP transition boundary and the only
+    // correct place to evaluate per-decision reward terms.
     public float PopReward()
     {
+        EvaluateDecisionRewards();
         float value = reward;
         reward = 0.0f;
         return value;

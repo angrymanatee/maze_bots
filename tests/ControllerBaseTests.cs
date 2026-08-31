@@ -116,10 +116,111 @@ public class ControllerBaseTests
 
         AssertThat(term.ResetCount).IsEqual(1);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void PhysicsProcess_DoesNotEvaluateDecisionCadenceTerms()
+    {
+        var controller = AutoFree(new ControllerBase());
+        var perFrame = new RecordingTerm(RewardCadence.PhysicsFrame, contribution: 1f);
+        var perDecision = new RecordingTerm(RewardCadence.Decision, contribution: 10f);
+        controller.AddChild(perFrame);
+        controller.AddChild(perDecision);
+        controller._Ready();
+
+        controller._PhysicsProcess(0.016);
+
+        AssertThat(perFrame.EvaluateCount).IsEqual(1);
+        AssertThat(perDecision.EvaluateCount).IsEqual(0);
+        AssertThat(controller.reward).IsEqualApprox(1f, 1e-4f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void EvaluateDecisionRewards_DoesNotEvaluatePhysicsFrameTerms()
+    {
+        var controller = AutoFree(new ControllerBase());
+        var perFrame = new RecordingTerm(RewardCadence.PhysicsFrame, contribution: 1f);
+        var perDecision = new RecordingTerm(RewardCadence.Decision, contribution: 10f);
+        controller.AddChild(perFrame);
+        controller.AddChild(perDecision);
+        controller._Ready();
+
+        controller.EvaluateDecisionRewards();
+
+        AssertThat(perFrame.EvaluateCount).IsEqual(0);
+        AssertThat(perDecision.EvaluateCount).IsEqual(1);
+        AssertThat(controller.reward).IsEqualApprox(10f, 1e-4f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void EvaluateDecisionRewards_SkipsDisabledTerms()
+    {
+        var controller = AutoFree(new ControllerBase());
+        var disabled = new RecordingTerm(RewardCadence.Decision, contribution: 10f) { Enabled = false };
+        controller.AddChild(disabled);
+        controller._Ready();
+
+        controller.EvaluateDecisionRewards();
+
+        AssertThat(disabled.EvaluateCount).IsEqual(0);
+        AssertThat(controller.reward).IsEqual(0f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void ResetRewards_CascadesToBothCadences()
+    {
+        var controller = AutoFree(new ControllerBase());
+        var perFrame = new RecordingResetTerm();
+        var perDecision = new RecordingDecisionResetTerm();
+        controller.AddChild(perFrame);
+        controller.AddChild(perDecision);
+        controller._Ready();
+
+        controller.ResetRewards();
+
+        AssertThat(perFrame.ResetCount).IsEqual(1);
+        AssertThat(perDecision.ResetCount).IsEqual(1);
+    }
 }
 
 public partial class RecordingResetTerm : RewardBase
 {
     public int ResetCount;
     public override void Reset() => ResetCount++;
+}
+
+public partial class RecordingDecisionResetTerm : RecordingResetTerm
+{
+    public override RewardCadence Cadence => RewardCadence.Decision;
+}
+
+public partial class RecordingTerm : RewardBase
+{
+    private readonly RewardCadence cadence;
+    private readonly float contribution;
+
+    public int EvaluateCount;
+
+    public RecordingTerm() : this(RewardCadence.PhysicsFrame, 0f) { }
+
+    public RecordingTerm(RewardCadence cadence, float contribution)
+    {
+        this.cadence = cadence;
+        this.contribution = contribution;
+    }
+
+    public override RewardCadence Cadence => cadence;
+
+    public override float Evaluate(double delta)
+    {
+        EvaluateCount++;
+        return contribution;
+    }
 }
