@@ -33,6 +33,13 @@ public partial class GameRunnerBase : Node3D, IResettable
             var sync = GD.Load<PackedScene>("res://game/Sync.tscn").Instantiate();
             sync.Name = "Sync";
             AddChild(sync);
+            // Sync samples observations and pops rewards from its own _PhysicsProcess, so tree
+            // order decides whether that happens before or after the player integrates the
+            // frame's motion. Order is not stable: Reset() re-appends the player *after* this
+            // node, so the relative order flips after episode 1 and every later episode sees a
+            // one-frame-older observation than episode 1 did. Priority sorts the physics
+            // callbacks globally (higher runs later), pinning Sync last whatever the tree does.
+            sync.ProcessPhysicsPriority = 100;
         }
     }
 
