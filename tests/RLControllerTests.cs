@@ -44,6 +44,34 @@ public class RLControllerTests
         AssertThat(controller.reward).IsEqual(0.0f);
     }
 
+    // PopReward is the agent's decision boundary: sync.gd reaches it once per action_repeat
+    // physics frames via _get_reward_from_agents -> agent.get_reward(). Per-decision reward
+    // terms are evaluated there so each MDP transition books exactly one of them.
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void PopReward_EvaluatesDecisionTermsExactlyOncePerPop()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
+        var term = new RecordingTerm(RewardCadence.Decision, contribution: 2.5f);
+        controller.AddChild(term);
+        controller._Ready();   // re-partitions term children to pick up the added term
+
+        float first = controller.PopReward();
+        AssertThat(term.EvaluateCount).IsEqual(1);
+        AssertThat(first).IsEqualApprox(2.5f, 1e-4f);
+
+        controller._PhysicsProcess(0.016);
+        controller._PhysicsProcess(0.016);
+        AssertThat(term.EvaluateCount).IsEqual(1);
+
+        float second = controller.PopReward();
+        AssertThat(term.EvaluateCount).IsEqual(2);
+        AssertThat(second).IsEqualApprox(2.5f, 1e-4f);
+        AssertThat(controller.reward).IsEqual(0f);
+    }
+
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]

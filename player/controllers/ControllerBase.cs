@@ -8,19 +8,38 @@ public partial class ControllerBase : Node3D
 {
     [Export] public float reward;
 
-    private List<RewardBase> rewardTerms = new();
+    private List<RewardBase> physicsFrameTerms = new();
+    private List<RewardBase> decisionTerms = new();
 
     public override void _Ready()
     {
         base._Ready();
         Reinitialize();
-        rewardTerms = GetChildren().OfType<RewardBase>().ToList();
+        List<RewardBase> terms = GetChildren().OfType<RewardBase>().ToList();
+        physicsFrameTerms = terms.Where(term => term.Cadence == RewardCadence.PhysicsFrame).ToList();
+        decisionTerms = terms.Where(term => term.Cadence == RewardCadence.Decision).ToList();
     }
 
-    public override void _PhysicsProcess(double delta)
+    public override void _PhysicsProcess(double delta) => Evaluate(physicsFrameTerms, delta);
+
+    // Driven by RLController.PopReward, which sync.gd reaches exactly once per agent decision
+    // step. Keeping these terms off _PhysicsProcess is what makes potential-based shaping
+    // policy-invariant: F = gamma*Phi' - Phi has to be evaluated once per MDP transition with
+    // the MDP's own gamma, and one transition is action_repeat physics frames.
+    public void EvaluateDecisionRewards() => Evaluate(decisionTerms, 0.0);
+
+    public void ResetRewards()
+    {
+        foreach (RewardBase term in physicsFrameTerms.Concat(decisionTerms))
+        {
+            term.Reset();
+        }
+    }
+
+    private void Evaluate(List<RewardBase> terms, double delta)
     {
         float total = 0f;
-        foreach (RewardBase term in rewardTerms)
+        foreach (RewardBase term in terms)
         {
             if (term.Enabled)
             {
@@ -30,14 +49,6 @@ public partial class ControllerBase : Node3D
         if (total != 0f)
         {
             AccumulateReward(total);
-        }
-    }
-
-    public void ResetRewards()
-    {
-        foreach (RewardBase term in rewardTerms)
-        {
-            term.Reset();
         }
     }
 
