@@ -54,6 +54,13 @@ public class RLControllerTests
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
         var controller = (RLController)runner.Scene();
+        // Isolate from whatever reward terms RLController.tscn happens to carry: this test is
+        // about the per-pop evaluation count, not the scene's reward budget, and asserting on a
+        // bare total silently breaks every time a term is added to the scene.
+        foreach (RewardBase sceneTerm in controller.GetChildren().OfType<RewardBase>())
+        {
+            sceneTerm.Enabled = false;
+        }
         var term = new RecordingTerm(RewardCadence.Decision, contribution: 2.5f);
         controller.AddChild(term);
         controller._Ready();   // re-partitions term children to pick up the added term

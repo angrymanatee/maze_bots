@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://6lmnmtcdfhgb" path="res://player/controllers/rewards/DistanceShaping.cs" id="3"]
 [ext_resource type="Script" uid="uid://dq86c2ec00eod" path="res://player/controllers/sensors/GoalBearingSensor.cs" id="4"]
 [ext_resource type="Script" uid="uid://damatpvxy8tpb" path="res://player/controllers/sensors/RayFanSensor.cs" id="5"]
+[ext_resource type="Script" uid="uid://dyocjcood8kck" path="res://player/controllers/rewards/StepPenalty.cs" id="6"]
 
 [node name="RLController" type="Node3D" unique_id=977543930]
 script = ExtResource("1")
@@ -14,6 +15,9 @@ script = ExtResource("2")
 
 [node name="DistanceShaping" type="Node3D" parent="." unique_id=1776168795]
 script = ExtResource("3")
+
+[node name="StepPenalty" type="Node3D" parent="." unique_id=1394027658]
+script = ExtResource("6")
 
 [node name="GoalBearingSensor" type="Node3D" parent="." unique_id=1723224171]
 script = ExtResource("4")
