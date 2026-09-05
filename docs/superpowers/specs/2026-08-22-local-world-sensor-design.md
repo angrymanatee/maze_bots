@@ -205,8 +205,10 @@ $\texttt{GlobalTransform.Basis} \cdot (\sin\varphi_i, 0, -\cos\varphi_i)$.
 A full ring rather than a forward cone: the plant is holonomic (the agent strafes and reverses at
 full speed), so a cone would leave a blind spot it can move straight into.
 
-**Exports:** `NumRays` (16), `RayLength` (10 m), `RayHeight` (0.5 m above the node origin, to clear
-the floor), `ClassLayers`, `DebugDraw` (false).
+**Exports:** `NumRays` (16), `RayLength` (10 m), `RayHeight` (0.25 m above the node origin — high
+enough to clear the floor, low enough to sit strictly inside a flat hazard's 0.5 m sensor body
+rather than tangent to its top face, which silently zeroed the trap channel), `ClassLayers`,
+`DebugDraw` (false).
 
 `ClassLayers` is a `Godot.Collections.Array<int>` of **1-based physics layer numbers**, matching
 `project.godot`'s `layer_1`..`layer_5`. An ordered array rather than a `PropertyHint.Flags`

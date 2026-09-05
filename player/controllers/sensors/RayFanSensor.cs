@@ -10,8 +10,11 @@ public partial class RayFanSensor : Node3D, IObservation
     [Export] public int NumRays = 16;
     [Export] public float RayLength = 10.0f;
 
-    /// Cast height above the node origin, so rays clear the floor collider.
-    [Export] public float RayHeight = 0.5f;
+    /// Cast height above the node origin, so rays clear the floor collider. Must also
+    /// sit strictly *inside* the sensor bodies of flat hazards, not on their top face:
+    /// SpikeTrap's is 0.5 m tall from the floor, and casting at exactly 0.5 made the
+    /// rays tangent to it, so the trap channel silently read zero.
+    [Export] public float RayHeight = 0.25f;
 
     /// 1-based physics layer numbers, one observation channel each. Array position IS the
     /// channel index, so reordering permutes the observation and invalidates checkpoints.
@@ -41,6 +44,7 @@ public partial class RayFanSensor : Node3D, IObservation
         NumRays = RLConfig.GetInt("ray_fan_sensor", "num_rays", NumRays);
         RayLength = RLConfig.GetFloat("ray_fan_sensor", "ray_length", RayLength);
         RayHeight = RLConfig.GetFloat("ray_fan_sensor", "ray_height", RayHeight);
+        DebugDraw = RLConfig.GetBool("ray_fan_sensor", "debug_draw", DebugDraw);
         if (!Enabled)
         {
             return;
