@@ -281,9 +281,10 @@ the terrain/mode/level split in "Architecture principles" above:
 
 - **`terrain/`** — raw, reusable arena content; no mode or camera awareness. `Simple.tscn` (an
   arena layout — floor, four walls) instances `terrain/components/` (`Floor.tscn`,
-  `Wall.cs`/`.tscn`/`.cs.uid` — the building blocks an arena is made of) and, once any exist,
-  `terrain/traps/` (folder exists, empty — no trap has been built yet, `docs/design_doc.md` still
-  lists traps as unchecked).
+  `Wall.cs`/`.tscn`/`.cs.uid` — the building blocks an arena is made of) and, once any level
+  places one, `terrain/traps/` (`SpikeTrap.cs`/`.tscn`/`.cs.uid`, the first trap — an `Area3D` that
+  damages the player on entry and every `DamageInterval` while inside; no terrain or map instances
+  one yet).
 - **`game/`** — reusable game-mode logic and the entities a mode owns, not terrain. `GameRunnerBase`
   (shared round machinery) and `GoalReachGame` (PvE-specific policy, extends `GameRunnerBase`) are
   mode *templates* — `.cs` + `.tscn` pairs with no terrain/goal/spawn content baked in. Any future

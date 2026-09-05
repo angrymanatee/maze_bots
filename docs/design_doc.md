@@ -37,7 +37,9 @@ The player has a set of actions they can do.
     * Where player is trying to go
 * [ ] Walls
     * Impassable terrain
-* [ ] Spikes / Lava
+* [X] Spikes
+    * Damages anyone standing on it, repeatedly while they stay
+* [ ] Lava
     * Damages anyone on it
 * [ ] Pit
     * Player falls into pit, gets respawned at a pit respawn location
@@ -65,10 +67,11 @@ observable/actionable state rather than a `LookAt` side-effect of the movement c
 * [x] Determine Observation space
 
 Observation space is body-frame: a ray fan (16 rays × `{world, enemy, trap}` class channels; the
-`enemy`/`trap` channels are reserved and currently always zero, since no enemies or traps exist
-yet) plus a body-frame goal bearing (cos, sin, log-range). Both are egocentric/rotation-equivariant
-rather than absolute world-frame poses. Enemy graph observations were deferred (no enemies exist
-yet); a nav-mesh/BEV-occupancy-grid approach was considered and rejected. See
+`enemy` channel is always zero since no enemies exist yet, and the `trap` channel reads zero on any
+map that places no trap — which is every map so far, though `SpikeTrap` now exists to place) plus a
+body-frame goal bearing (cos, sin, log-range). Both are egocentric/rotation-equivariant rather than
+absolute world-frame poses. Enemy graph observations were deferred (no enemies exist yet); a
+nav-mesh/BEV-occupancy-grid approach was considered and rejected. See
 `docs/superpowers/specs/2026-08-22-local-world-sensor-design.md` for full rationale.
 
 ### RL Algorithm
