@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://bvqyhxecl3vhr" path="res://terrain/traps/SpikeTrap.cs" id="1_sptrp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_area"]
+resource_local_to_scene = true
+size = Vector3(2, 0.5, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sptrp"]
+albedo_color = Color(0.7019608, 0.16078432, 0.16078432, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sptrp"]
+resource_local_to_scene = true
+material = SubResource("StandardMaterial3D_sptrp")
+size = Vector3(2, 0.5, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sensor"]
+resource_local_to_scene = true
+size = Vector3(2, 0.5, 2)
+
+[node name="SpikeTrap" type="Area3D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_sptrp")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("BoxShape3D_area")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("BoxMesh_sptrp")
+
+[node name="SensorBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SensorBody"]
+shape = SubResource("BoxShape3D_sensor")
+
+[node name="DamageTimer" type="Timer" parent="."]
