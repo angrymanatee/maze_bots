@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -87,5 +88,29 @@ public class GameRunnerBaseTests
         using var runner = ISceneRunner.Load(gameRunner, true, false);
 
         AssertThat(gameRunner.GetNodeOrNull("Sync")).IsNotNull();
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void Reset_PlacesPlayerBeforeAttachingController()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var map = (Node3D)runner.Scene();
+        var game = map.GetChildren().OfType<GameRunnerBase>().First();
+        var spawn = game.GetChildren().OfType<SpawnMarker>().First();
+
+        spawn.GlobalPosition = new Vector3(2.0f, 0.0f, -3.0f);
+        game.Reset();
+
+        // Last(), not First(): the outgoing player from the implicit _Ready() reset is
+        // QueueFree()'d, which defers removal to end-of-frame, so it is still among
+        // GetChildren() here. The freshly spawned player is appended after it.
+        var player = game.GetChildren().OfType<Player>().Last();
+        var shaping = player.GetNode<Node3D>("RLController/DistanceShaping");
+
+        AssertThat(player.GlobalPosition.X).IsEqualApprox(2.0f, 1e-4f);
+        AssertThat(player.GlobalPosition.Z).IsEqualApprox(-3.0f, 1e-4f);
+        AssertThat(shaping).IsNotNull();
     }
 }

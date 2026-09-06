@@ -52,8 +52,11 @@ public partial class GameRunnerBase : Node3D, IResettable
             spawn.ClearPlayer();
             Player player = spawn.Spawn();
             AddChild(player);
-            spawn.AttachController();
+            // Position before AttachController: attaching resets every RewardBase term, and
+            // DistanceShaping's potential baseline is only meaningful once the player is
+            // actually standing at the spawn point.
             player.GlobalTransform = spawn.GlobalTransform;
+            spawn.AttachController();
             Players.Add(player);
         }
 
