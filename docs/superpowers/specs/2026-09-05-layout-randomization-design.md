@@ -58,7 +58,9 @@ the reset hook before the old player is freed.
 
 ## Architecture
 
-Three units, split so the sampling logic is testable without a Godot runtime.
+Two units. There is deliberately no separate randomiser node: every map is an empty `MapBase`
+subclass, `MapBase` already owns the reset ordering and already locates its `Game` and `Terrain`
+children, so a third type would add per-map scene wiring for nothing.
 
 ### `LayoutSampler` — pure sampling
 
@@ -66,10 +68,30 @@ Three units, split so the sampling logic is testable without a Godot runtime.
 `MapSelection` precedent so it lands in the fast plain test suite.
 
 ```csharp
-public static LayoutSample Sample(Random rng, LayoutBounds bounds, LayoutOptions options);
+public static LayoutSample Sample(Random rng, LayoutSpec spec);
 ```
 
 `LayoutSample` is a plain record: spawn position, spawn yaw, goal position, nullable trap position.
+
+**`LayoutSpec` is the config schema.** It is a single record carrying both the geometry and the
+policy knobs, and it is the one definition of what a layout config contains — config keys map
+one-to-one onto its fields, and `MapBase`'s `[Export]`s populate the same record as defaults. One
+schema instead of three copies (config file, scene exports, function signature) that drift apart:
+
+```csharp
+public sealed record LayoutSpec(
+    Aabb SpawnArea, Aabb GoalArea, Aabb TrapArea,
+    float MinSpawnGoalDistance, float TrapHalfExtent,
+    bool RandomizeSpawnPosition, bool RandomizeSpawnFacing,
+    bool RandomizeGoal, bool RandomizeTrap,
+    float TrapOnPathProbability, int MaxSampleAttempts);
+```
+
+`LayoutSpec.FromConfig(ConfigSource config, LayoutSpec defaults)` overlays a layout config over the
+scene-export defaults, so a missing key falls back rather than zeroing a region.
+
+Passing the whole spec rather than loose arguments also keeps the internal helpers from growing
+long repeated parameter lists as more randomisable quantities are added.
 
 **Draw order is part of the contract.** The seed→layout mapping depends on it, so reordering draws
 silently invalidates every previously recorded layout. Documented and asserted in tests:
@@ -90,18 +112,28 @@ detour" would remain optimal and the policy could still ignore the trap channel 
 failure in a new costume. Detouring unconditionally must cost distance on the episodes where the
 trap is irrelevant.
 
-Rejection loops are bounded by `max_sample_attempts`. Exhaustion throws rather than returning a
+Rejection loops are bounded by `MaxSampleAttempts`. Exhaustion throws rather than returning a
 degenerate layout: a `MinSpawnGoalDistance` exceeding the map diagonal should fail on episode 1,
 not produce quietly bad episodes forever.
 
-### `LayoutRandomizer` — scene binding
+The geometric primitives are separate deterministic functions taking no RNG, so they are asserted
+against exact expected values rather than statistically:
 
-Thin `Node3D` child of the map scene. Owns the `[Export]` geometry defaults, resolves the layout
-config, builds the RNG, calls `LayoutSampler`, writes the resulting transforms onto the
-`SpawnMarker`, `Goal`, and `SpikeTrap` nodes.
+```csharp
+public static Vector3 SampleInAabb(Random rng, Aabb area);
+public static Vector3 PointOnSegment(Vector3 start, Vector3 end, float t, float perpendicularOffset);
+```
 
-A map with no `LayoutRandomizer` child behaves exactly as today. `GoStraight` is untouched and the
-change is backward compatible.
+`PointOnSegment` is the whole on-path placement rule: `t = 0.5, offset = 0` is the midpoint,
+`offset = h` lands exactly `h` along the segment's left normal in the XZ plane. Testing that needs
+no sampling at all.
+
+### `MapBase` — scene binding
+
+`MapBase` gains the `[Export]` geometry defaults, the episode counter, the RNG, and the call into
+`LayoutSampler`; it then writes the resulting transforms onto the `SpawnMarker`, `Goal`, and
+`SpikeTrap` nodes it already reaches. `RandomizeLayout = false` is the off switch, and it is the
+default, so `GoStraight` and every existing scene behave exactly as today.
 
 ### `ConfigSource` — generalised config loading
 
@@ -119,7 +151,7 @@ Two homes, with the scene providing defaults and the config overriding them — 
 
 | Home | Holds | Role |
 |---|---|---|
-| Scene `[Export]` on `LayoutRandomizer` | `SpawnArea`, `GoalArea`, `TrapArea` (one `Aabb` each), `MinSpawnGoalDistance` | Geometry defaults. A map is self-sufficient with no config file. |
+| Scene `[Export]` on `MapBase` | `SpawnArea`, `GoalArea`, `TrapArea` (one `Aabb` each), `MinSpawnGoalDistance` | Geometry defaults. A map is self-sufficient with no config file. |
 | `configs/layout_<Map>.cfg` | The areas, plus `enabled`, `randomize_spawn_position`, `randomize_spawn_facing`, `randomize_goal`, `randomize_trap`, `trap_on_path_probability`, `max_sample_attempts` | Per-run override, swappable from the CLI. |
 
 Policy knobs live in the layout config rather than `rl_config.cfg` because training and evaluation
@@ -206,8 +238,8 @@ is a frame too late.
 ```csharp
 public void Reset()
 {
-    randomizer?.Apply(++episodeIndex);   // new layout committed to node transforms
-    trap?.Reset();                       // P2: clear occupants before the old player is freed
+    ApplyLayout(++episodeIndex);   // sample and commit transforms before any player exists
+    trap?.Reset();                 // P2: clear occupants before the old player is freed
     Game.Reset();
     Terrain.Reset();
 }
@@ -249,12 +281,26 @@ The unit split follows the architectural seam.
 
 **Plain suite** (`LayoutSampler`, no Godot runtime):
 
-- Determinism: one seed produces one layout, repeatably.
+Deterministic geometry, asserted against exact values — no sampling involved:
+
+- `PointOnSegment` at `t = 0`, `0.5`, `1` with zero offset returns start, midpoint, end.
+- `PointOnSegment` with offset `h` lands exactly `h` from the segment along its XZ normal.
+- `SampleInAabb` returns a point inside the box for the extremes of the RNG's range.
+
+Composed sampling, the feature's core contract:
+
+- Determinism: one seed produces one layout, repeatably. This is the reproducibility promise the
+  whole feature rests on, and it belongs in the suite that runs by default.
+- Distinct seeds produce distinct layouts — guards against a seed that is silently ignored, which
+  is the failure mode that would make every other guarantee vacuous.
 - Bounds: sampled positions lie within their configured `Aabb`.
 - Separation: spawn→goal distance always meets `MinSpawnGoalDistance`.
-- On-path fraction converges to `trap_on_path_probability` over many draws.
-- Exhausted `max_sample_attempts` throws.
-- Distinct seeds produce distinct layouts (guards against a seed that is silently ignored).
+- Disabled axes do not move: with `RandomizeGoal = false` the goal stays at its scene position
+  while the rest still varies.
+- Exhausted `MaxSampleAttempts` throws.
+
+`LayoutSpec.FromConfig` overlay behaviour: a key present in the config wins, a key absent falls
+back to the scene default rather than zeroing the field.
 
 **Integration suite** (`[RequireGodotRuntime]` + `[TestCategory("Integration")]`):
 
@@ -262,7 +308,7 @@ The unit split follows the architectural seam.
 - The player spawns at the randomised position, not the scene-authored one — the P1/ordering
   regression test.
 - `SpikeTrap.Reset()` clears occupants; dying inside a trap does not leave a stale reference.
-- A map with no `LayoutRandomizer` behaves as before.
+- `RandomizeLayout = false` reproduces today's fixed-layout behaviour exactly.
 
 Note the suite currently cannot run without `DOTNET_ROLL_FORWARD=LatestMajor`, since the project
 targets net8.0 and only .NET 10 is installed.
