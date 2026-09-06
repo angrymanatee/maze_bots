@@ -63,11 +63,16 @@ public partial class GameRunnerBase : Node3D, IResettable
         {
             spawn.ClearPlayer();
             Player player = spawn.Spawn();
+            // Position BEFORE AddChild. A node enters the tree at its current transform and
+            // the physics server resolves its first overlap flush there, so a player added
+            // at identity briefly occupies the world origin -- exactly where
+            // GoStraightTrap's SpikeTrap sits -- and is charged a damage tick from a place
+            // it is never actually at. Local transform rather than GlobalTransform because
+            // the node has no parent yet. This also keeps the player positioned before
+            // AttachController, which resets every RewardBase term: DistanceShaping's
+            // potential baseline is only meaningful once the player stands at the spawn.
+            player.Transform = GlobalTransform.AffineInverse() * spawn.GlobalTransform;
             AddChild(player);
-            // Position before AttachController: attaching resets every RewardBase term, and
-            // DistanceShaping's potential baseline is only meaningful once the player is
-            // actually standing at the spawn point.
-            player.GlobalTransform = spawn.GlobalTransform;
             spawn.AttachController();
             Players.Add(player);
         }

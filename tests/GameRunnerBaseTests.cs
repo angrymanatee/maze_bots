@@ -87,6 +87,27 @@ public class GameRunnerBaseTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
+    public async Task Reset_SpawnedPlayerNeverTouchesTheWorldOrigin()
+    {
+        // GoStraightTrap's SpikeTrap sits at the origin. A player added to the tree before
+        // being positioned registers with the physics server there, so the first physics
+        // flush sees it overlapping the trap and charges a damage tick from a place the
+        // player is never actually at. Needs real frames: the overlap is resolved by the
+        // physics server, not synchronously by AddChild.
+        using var runner = ISceneRunner.Load("res://maps/GoStraightTrap.tscn", true, false);
+        var map = (Node3D)runner.Scene();
+        var game = map.GetChildren().OfType<GameRunnerBase>().First();
+
+        await runner.SimulateFrames(5, 20);
+
+        var player = game.GetChildren().OfType<Player>().Last();
+
+        AssertThat(player.Health.CurrentHealth).IsEqualApprox(player.Health.MaxHealth, 1e-4f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void Reset_PlacesPlayerBeforeAttachingController()
     {
         using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
