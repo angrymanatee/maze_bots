@@ -1,10 +1,31 @@
 using Godot;
+using System;
 using System.Linq;
 
 namespace MazeBots;
 
 public partial class MapBase : Node3D, IResettable
 {
+    [Export] public bool RandomizeLayout = false;
+
+    [Export] public Aabb SpawnArea = new(new Vector3(-4.5f, 0, -9.5f), new Vector3(9.0f, 0, 19.0f));
+    [Export] public Aabb GoalArea = new(new Vector3(-4.25f, 0, -9.25f), new Vector3(8.5f, 0, 18.5f));
+    [Export] public Aabb TrapArea = new(new Vector3(-3.75f, 0, -8.75f), new Vector3(7.5f, 0, 17.5f));
+    [Export] public float MinSpawnGoalDistance = 6.0f;
+    [Export] public float TrapHalfExtent = 1.0f;
+    [Export] public float TrapOnPathProbability = 0.5f;
+
+    private static readonly ConfigSource LayoutConfigSource =
+        new("res://configs/layout_default.cfg", "--layout-config=");
+
+    private LayoutSpec spec;
+    private LayoutSample sceneDefaults;
+    private SpawnMarker spawnMarker;
+    private Goal goal;
+    private SpikeTrap trap;
+    private int envSeed;
+    private int episodeIndex;
+
     private GameRunnerBase Game;
     private TerrainBase Terrain;
 
@@ -30,12 +51,114 @@ public partial class MapBase : Node3D, IResettable
         }
 
         Game.GameEnded += GameEndedCallback;
+
+        spawnMarker = Game.GetChildren().OfType<SpawnMarker>().FirstOrDefault();
+        goal = Game.GetChildren().OfType<Goal>().FirstOrDefault();
+        trap = FindChildren("*", nameof(SpikeTrap), true, false).OfType<SpikeTrap>().FirstOrDefault();
+
+        sceneDefaults = new LayoutSample
+        {
+            SpawnPosition = spawnMarker?.GlobalPosition ?? Vector3.Zero,
+            SpawnYaw = spawnMarker?.GlobalRotation.Y ?? 0.0f,
+            GoalPosition = goal?.GlobalPosition ?? Vector3.Zero,
+            TrapPosition = trap?.GlobalPosition,
+        };
+
+        RandomizeLayout = LayoutConfigSource.GetBool(LayoutSpec.Section, "enabled", RandomizeLayout);
+        spec = LayoutSpec.FromConfig(LayoutConfigSource, new LayoutSpec
+        {
+            SpawnArea = SpawnArea,
+            GoalArea = GoalArea,
+            TrapArea = TrapArea,
+            MinSpawnGoalDistance = MinSpawnGoalDistance,
+            TrapHalfExtent = TrapHalfExtent,
+            TrapOnPathProbability = TrapOnPathProbability,
+            RandomizeSpawnPosition = true,
+            RandomizeSpawnFacing = true,
+            RandomizeGoal = true,
+            RandomizeTrap = true,
+            MaxSampleAttempts = 100,
+        });
+
+        ValidateLayoutConfigMatchesMap();
+        envSeed = ReadEnvSeed();
+
+        // Children are ready before parents, so GameRunnerBase._Ready() has already spawned a
+        // player at the scene-authored position. Reset once here or episode 0 would be the only
+        // un-randomised episode -- exactly the off-by-one that hides for weeks.
+        if (RandomizeLayout)
+        {
+            Reset();
+        }
+    }
+
+    /// A layout config names the map it was authored against. Loading one map's ranges
+    /// against another's geometry would sample spawns inside walls, so this fails loudly at
+    /// startup rather than producing subtly broken episodes.
+    private void ValidateLayoutConfigMatchesMap()
+    {
+        string declared = LayoutConfigSource.GetString(LayoutSpec.Section, "map", "");
+        if (!string.IsNullOrEmpty(declared) && declared != Name)
+        {
+            GD.PushError(
+                $"Layout config '{LayoutConfigSource.ResolvedPath}' declares map '{declared}' "
+                + $"but was loaded on '{Name}'.");
+            RandomizeLayout = false;
+        }
+    }
+
+    private const string EnvSeedPrefix = "--env_seed=";
+    private const string LayoutSeedPrefix = "--layout-seed=";
+
+    /// --layout-seed pins every episode to one layout, for debugging and deterministic
+    /// playback; otherwise the per-episode seed is derived from --env_seed.
+    private static int ReadEnvSeed()
+    {
+        string value = OS.GetCmdlineArgs()
+            .FirstOrDefault(arg => arg.StartsWith(EnvSeedPrefix))
+            ?.Substring(EnvSeedPrefix.Length);
+        return int.TryParse(value, out int parsed) ? parsed : 0;
+    }
+
+    private static int? ReadLayoutSeed()
+    {
+        string value = OS.GetCmdlineUserArgs()
+            .FirstOrDefault(arg => arg.StartsWith(LayoutSeedPrefix))
+            ?.Substring(LayoutSeedPrefix.Length);
+        return int.TryParse(value, out int parsed) ? parsed : null;
     }
 
     public void Reset()
     {
+        if (RandomizeLayout)
+        {
+            ApplyLayout(episodeIndex++);
+        }
+        // Before Game.Reset(), which frees the old player: QueueFree() does not fire
+        // BodyExited, so the trap would keep a disposed occupant.
+        trap?.Reset();
         Game.Reset();
         Terrain.Reset();
+    }
+
+    private void ApplyLayout(int episode)
+    {
+        int seed = ReadLayoutSeed() ?? LayoutSampler.DeriveSeed(envSeed, episode);
+        LayoutSample sample = LayoutSampler.Sample(new Random(seed), spec, sceneDefaults);
+
+        if (spawnMarker is not null)
+        {
+            spawnMarker.GlobalPosition = sample.SpawnPosition;
+            spawnMarker.GlobalRotation = new Vector3(0.0f, sample.SpawnYaw, 0.0f);
+        }
+        if (goal is not null)
+        {
+            goal.GlobalPosition = sample.GoalPosition;
+        }
+        if (trap is not null && sample.TrapPosition.HasValue)
+        {
+            trap.GlobalPosition = sample.TrapPosition.Value;
+        }
     }
 
     public void GameEndedCallback(GameResult _result, Player _winner)
