@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://lxnqe11pddfd"]
+
+[ext_resource type="Script" uid="uid://didhcbx02lfly" path="res://maps/GoStraightTrap.cs" id="1_8gikf"]
+[ext_resource type="PackedScene" uid="uid://fj5juqu6ns8n" path="res://terrain/Simple.tscn" id="1_n3p2p"]
+[ext_resource type="PackedScene" uid="uid://chk6f7v1iwiaf" path="res://game/GoalReachGame.tscn" id="2_ex8tq"]
+[ext_resource type="PackedScene" uid="uid://l7xlm8wv7mh8" path="res://ui/Camera.tscn" id="2_oqpfv"]
+[ext_resource type="PackedScene" uid="uid://cupmegf72o2ly" path="res://game/SpawnMarker.tscn" id="3_phpsi"]
+[ext_resource type="PackedScene" uid="uid://d0bn4n1qhcclw" path="res://game/Goal.tscn" id="4_bw4wl"]
+[ext_resource type="PackedScene" uid="uid://bec6y00ausvod" path="res://player/controllers/RLController.tscn" id="4_oqpfv"]
+[ext_resource type="PackedScene" uid="uid://csu5p2bxjpd0q" path="res://player/Player.tscn" id="5_1v6mm"]
+[ext_resource type="PackedScene" path="res://terrain/traps/SpikeTrap.tscn" id="6_sptrp"]
+
+[node name="GoStraightTrap" type="Node3D" unique_id=795987522]
+script = ExtResource("1_8gikf")
+
+[node name="Simple" parent="." unique_id=1671805620 instance=ExtResource("1_n3p2p")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0071144104, 0.013934135, -0.024868965)
+
+[node name="Camera" parent="Simple" unique_id=1647575069 instance=ExtResource("2_oqpfv")]
+
+[node name="SpikeTrap" parent="Simple" unique_id=513360711 instance=ExtResource("6_sptrp")]
+Damage = 1.5
+DamageInterval = 0.05
+DamageReward = -1.5
+
+[node name="GoalReachGame" parent="." unique_id=1697373562 instance=ExtResource("2_ex8tq")]
+EnableRlSync = true
+
+[node name="SpawnMarker" parent="GoalReachGame" unique_id=1874200612 instance=ExtResource("3_phpsi")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+PlayerScene = ExtResource("5_1v6mm")
+ControllerScene = ExtResource("4_oqpfv")
+
+[node name="Goal" parent="GoalReachGame" unique_id=476334482 instance=ExtResource("4_bw4wl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+RewardValue = 10.0
