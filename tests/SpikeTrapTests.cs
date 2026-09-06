@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using static GdUnit4.Assertions;
@@ -155,12 +154,12 @@ public class SpikeTrapTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public async Task OccupantStaysInside_TakesRepeatedTicks()
+    public void OccupantStaysInside_TakesRepeatedTicks()
     {
         using var runner = ISceneRunner.Load(TrapScene, true, false);
         var trap = (SpikeTrap)runner.Scene();
         trap.Damage = 1.0f;
-        trap.DamageInterval = 0.02f;
+        var damageTimer = trap.GetNode<Timer>("DamageTimer");
 
         (Player player, _) = SpawnPlayer(out ISceneRunner playerRunner);
         using (playerRunner)
@@ -170,22 +169,29 @@ public class SpikeTrapTests
 
             trap.EmitSignal(Area3D.SignalName.BodyEntered, player);
             float healthAfterEntry = player.Health.CurrentHealth;
-            await runner.SimulateFrames(20, 20);
+
+            // Same reason as BodyExited_StopsTheTimer_AndEndsDamage: simulated frames run
+            // real physics, and trap and player both sit at the origin on matching layers,
+            // so the tick count would come from wall-clock timing rather than from the trap.
+            const int tickCount = 3;
+            for (int tick = 0; tick < tickCount; tick++)
+            {
+                damageTimer.EmitSignal(Timer.SignalName.Timeout);
+            }
 
             AssertThat(healthAfterEntry).IsEqual(99.0f);
-            AssertThat(player.Health.CurrentHealth).IsLess(healthAfterEntry);
+            AssertThat(player.Health.CurrentHealth).IsEqual(healthAfterEntry - tickCount);
         }
     }
 
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public async Task BodyExited_StopsTheTimer_AndEndsDamage()
+    public void BodyExited_StopsTheTimer_AndEndsDamage()
     {
         using var runner = ISceneRunner.Load(TrapScene, true, false);
         var trap = (SpikeTrap)runner.Scene();
         trap.Damage = 1.0f;
-        trap.DamageInterval = 0.02f;
         var damageTimer = trap.GetNode<Timer>("DamageTimer");
 
         (Player player, _) = SpawnPlayer(out ISceneRunner playerRunner);
@@ -197,7 +203,12 @@ public class SpikeTrapTests
             trap.EmitSignal(Area3D.SignalName.BodyEntered, player);
             trap.EmitSignal(Area3D.SignalName.BodyExited, player);
             float healthAfterExit = player.Health.CurrentHealth;
-            await runner.SimulateFrames(20, 20);
+
+            // Fire the tick by hand rather than simulating frames. The trap and the player
+            // both sit at the origin on matching layers, so any simulated physics frame
+            // re-fires a *real* BodyEntered and re-arms the timer -- which made this test
+            // depend on however much wall-clock time earlier tests had advanced.
+            damageTimer.EmitSignal(Timer.SignalName.Timeout);
 
             AssertThat(damageTimer.IsStopped()).IsTrue();
             AssertThat(player.Health.CurrentHealth).IsEqual(healthAfterExit);
