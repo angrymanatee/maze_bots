@@ -18,10 +18,14 @@ public partial class Health : Label3D
         }
     }
 
-    private float _CurrentHealth = 1.0f;
+    // Null until explicitly set, so a freshly-constructed Health tracks MaxHealth by default
+    // instead of reporting a made-up value. Godot applies exported properties (MaxHealth) before
+    // _Ready() runs, so without this, the window between property application and _Ready() would
+    // read/emit CurrentHealth against whatever this field happened to be initialized to.
+    private float? _CurrentHealth;
     public float CurrentHealth
     {
-        get => _CurrentHealth;
+        get => _CurrentHealth ?? MaxHealth;
         set
         {
             _CurrentHealth = value;

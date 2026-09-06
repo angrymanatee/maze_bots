@@ -106,6 +106,25 @@ public class HealthTests
     }
 
     [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void MaxHealth_SetBeforeReady_NeverReportsBogusCurrent()
+    {
+        // Mirrors what Godot's scene loader does: it applies exported properties (MaxHealth)
+        // directly, before _Ready() ever runs. A freshly-constructed, not-yet-ready Health must
+        // not report a CurrentHealth left over from field-initializer state.
+        var health = AutoFree(new Health());
+
+        float capturedCurrent = -1f;
+        health.HealthChanged += (current, max) => capturedCurrent = current;
+
+        health.MaxHealth = 10f;
+
+        AssertThat(health.Text).IsEqual("10/10");
+        AssertThat(capturedCurrent).IsEqual(10f);
+    }
+
+    [TestCase]
     public void FormatHealthText_RoundsToWholeNumbers()
     {
         AssertThat(Health.FormatHealthText(8.5f, 10f)).IsEqual("9/10");
