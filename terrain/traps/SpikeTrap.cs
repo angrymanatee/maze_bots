@@ -4,7 +4,7 @@ using Godot;
 namespace MazeBots;
 
 [Tool]
-public partial class SpikeTrap : Area3D
+public partial class SpikeTrap : Area3D, IResettable
 {
     private Vector3 _size = new Vector3(2.0f, 0.5f, 2.0f);
 
@@ -79,6 +79,16 @@ public partial class SpikeTrap : Area3D
     {
         player.Hit(Damage);
         player.AccumulateReward(DamageReward);
+    }
+
+    /// Drops all overlap bookkeeping. Required on episode reset because a player that dies
+    /// inside the trap is removed with QueueFree(), which does not fire BodyExited -- the
+    /// disposed Player would otherwise stay in occupants and be handed to Hit() on the next
+    /// damage tick. Safe to call when already empty.
+    public void Reset()
+    {
+        occupants.Clear();
+        damageTimer?.Stop();
     }
 
     private void ApplySize()

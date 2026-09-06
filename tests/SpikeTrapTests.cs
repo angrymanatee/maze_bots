@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -223,5 +224,29 @@ public class SpikeTrapTests
 
             AssertThat(damageTimer.IsStopped()).IsFalse();
         }
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void Reset_ClearsOccupantsAndStopsDamageTimer()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraightTrap.tscn", true, false);
+        var map = (Node3D)runner.Scene();
+        var trap = map.GetNode<SpikeTrap>("Simple/SpikeTrap");
+        var game = map.GetChildren().OfType<GameRunnerBase>().First();
+        var player = game.GetChildren().OfType<Player>().First();
+        var timer = trap.GetNode<Timer>("DamageTimer");
+
+        // Drive the signal directly, as the rest of this suite does, rather than moving the
+        // player and waiting on physics overlap timing: BodyEntered populates occupants.
+        trap.EmitSignal(Area3D.SignalName.BodyEntered, player);
+        AssertThat(timer.IsStopped()).IsFalse();
+
+        trap.Reset();
+
+        AssertThat(timer.IsStopped()).IsTrue();
+        // A second Reset on an already-clear trap must not throw.
+        trap.Reset();
     }
 }
