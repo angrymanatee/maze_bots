@@ -56,4 +56,77 @@ public class LayoutSamplerTests
         AssertThat(LayoutSampler.DeriveSeed(7, 3)).IsNotEqual(LayoutSampler.DeriveSeed(7, 4));
         AssertThat(LayoutSampler.DeriveSeed(7, 3)).IsNotEqual(LayoutSampler.DeriveSeed(8, 3));
     }
+
+    private static LayoutSpec Spec(float onPath = 0.5f) => new()
+    {
+        SpawnArea = new Aabb(new Vector3(-4.5f, 0, -9.5f), new Vector3(9.0f, 0, 19.0f)),
+        GoalArea = new Aabb(new Vector3(-4.25f, 0, -9.25f), new Vector3(8.5f, 0, 18.5f)),
+        TrapArea = new Aabb(new Vector3(-3.75f, 0, -8.75f), new Vector3(7.5f, 0, 17.5f)),
+        MinSpawnGoalDistance = 6.0f,
+        TrapHalfExtent = 1.0f,
+        TrapOnPathProbability = onPath,
+        RandomizeSpawnPosition = true,
+        RandomizeSpawnFacing = true,
+        RandomizeGoal = true,
+        RandomizeTrap = true,
+        MaxSampleAttempts = 100,
+    };
+
+    private static LayoutSample SceneDefaults() => new()
+    {
+        SpawnPosition = new Vector3(0, 0, 6),
+        SpawnYaw = 0.0f,
+        GoalPosition = new Vector3(0, 0, -6),
+        TrapPosition = new Vector3(0, 0, 0),
+    };
+
+    [TestCase]
+    public void Sample_IsDeterministicForOneSeed()
+    {
+        LayoutSample first = LayoutSampler.Sample(new Random(42), Spec(), SceneDefaults());
+        LayoutSample second = LayoutSampler.Sample(new Random(42), Spec(), SceneDefaults());
+
+        AssertThat(first).IsEqual(second);
+    }
+
+    [TestCase]
+    public void Sample_DifferentSeedsGiveDifferentLayouts()
+    {
+        LayoutSample first = LayoutSampler.Sample(new Random(1), Spec(), SceneDefaults());
+        LayoutSample second = LayoutSampler.Sample(new Random(2), Spec(), SceneDefaults());
+
+        AssertThat(first).IsNotEqual(second);
+    }
+
+    [TestCase]
+    public void Sample_AlwaysMeetsMinimumSpawnGoalDistance()
+    {
+        for (int seed = 0; seed < 200; seed++)
+        {
+            LayoutSample sample = LayoutSampler.Sample(new Random(seed), Spec(), SceneDefaults());
+            float distance = sample.SpawnPosition.DistanceTo(sample.GoalPosition);
+            AssertThat(distance).IsGreaterEqual(6.0f);
+        }
+    }
+
+    [TestCase]
+    public void Sample_DisabledAxesKeepSceneDefaults()
+    {
+        LayoutSpec spec = Spec() with { RandomizeGoal = false, RandomizeSpawnFacing = false };
+        LayoutSample sample = LayoutSampler.Sample(new Random(5), spec, SceneDefaults());
+
+        AssertThat(sample.GoalPosition).IsEqual(new Vector3(0, 0, -6));
+        AssertThat(sample.SpawnYaw).IsEqualApprox(0.0f, 1e-6f);
+        // The enabled axis still varies.
+        AssertThat(sample.SpawnPosition).IsNotEqual(new Vector3(0, 0, 6));
+    }
+
+    [TestCase]
+    public void Sample_ImpossibleSeparation_Throws()
+    {
+        LayoutSpec spec = Spec() with { MinSpawnGoalDistance = 1000.0f, MaxSampleAttempts = 20 };
+
+        AssertThrown(() => LayoutSampler.Sample(new Random(0), spec, SceneDefaults()))
+            .IsInstanceOf<InvalidOperationException>();
+    }
 }

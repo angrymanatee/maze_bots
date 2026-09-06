@@ -45,4 +45,58 @@ public static class LayoutSampler
             return (int)hash;
         }
     }
+
+    /// Draws one layout. The draw order -- goal, spawn, yaw, trap -- is part of the
+    /// seed-to-layout contract: reordering it silently invalidates every layout recorded
+    /// under an older build.
+    public static LayoutSample Sample(Random rng, LayoutSpec spec, LayoutSample sceneDefaults)
+    {
+        Vector3 goal = spec.RandomizeGoal
+            ? SampleInAabb(rng, spec.GoalArea)
+            : sceneDefaults.GoalPosition;
+
+        Vector3 spawn = sceneDefaults.SpawnPosition;
+        if (spec.RandomizeSpawnPosition)
+        {
+            int attempt = 0;
+            do
+            {
+                if (++attempt > spec.MaxSampleAttempts)
+                {
+                    throw new InvalidOperationException(
+                        $"No spawn at least {spec.MinSpawnGoalDistance} from the goal after "
+                        + $"{spec.MaxSampleAttempts} attempts; SpawnArea is probably too small "
+                        + "for MinSpawnGoalDistance.");
+                }
+                spawn = SampleInAabb(rng, spec.SpawnArea);
+            }
+            while (spawn.DistanceTo(goal) < spec.MinSpawnGoalDistance);
+        }
+
+        float yaw = spec.RandomizeSpawnFacing
+            ? (float)(rng.NextDouble() * Mathf.Tau)
+            : sceneDefaults.SpawnYaw;
+
+        Vector3? trap = sceneDefaults.TrapPosition;
+        if (spec.RandomizeTrap && sceneDefaults.TrapPosition.HasValue)
+        {
+            trap = rng.NextDouble() < spec.TrapOnPathProbability
+                ? PointOnSegment(
+                    spawn,
+                    goal,
+                    (float)rng.NextDouble(),
+                    // Strictly inside +/- half-extent, so the trap actually intersects the
+                    // direct route rather than merely touching it.
+                    (float)(rng.NextDouble() * 2.0 - 1.0) * spec.TrapHalfExtent * 0.99f)
+                : SampleInAabb(rng, spec.TrapArea);
+        }
+
+        return new LayoutSample
+        {
+            SpawnPosition = spawn,
+            SpawnYaw = yaw,
+            GoalPosition = goal,
+            TrapPosition = trap,
+        };
+    }
 }
