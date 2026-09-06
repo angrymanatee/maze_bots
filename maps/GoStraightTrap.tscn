@@ -24,7 +24,6 @@ DamageInterval = 0.05
 DamageReward = -1.5
 
 [node name="GoalReachGame" parent="." unique_id=1697373562 instance=ExtResource("2_ex8tq")]
-EnableRlSync = true
 
 [node name="SpawnMarker" parent="GoalReachGame" unique_id=1874200612 instance=ExtResource("3_phpsi")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)

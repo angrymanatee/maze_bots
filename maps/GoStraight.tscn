@@ -17,7 +17,6 @@ script = ExtResource("1_8gikf")
 [node name="Camera" parent="Simple" unique_id=304907695 instance=ExtResource("2_oqpfv")]
 
 [node name="GoalReachGame" parent="." unique_id=997214067 instance=ExtResource("2_ex8tq")]
-EnableRlSync = true
 
 [node name="SpawnMarker" parent="GoalReachGame" unique_id=1927561111 instance=ExtResource("3_phpsi")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)

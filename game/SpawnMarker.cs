@@ -10,6 +10,10 @@ public partial class SpawnMarker : Marker3D
     private ControllerBase controller;
     private Player player = null;
 
+    /// Instantiated in _Ready, so this is already populated when the parent GameRunnerBase
+    /// runs its own _Ready — Godot readies children bottom-up.
+    public ControllerBase Controller => controller;
+
     public override void _Ready()
     {
         base._Ready();

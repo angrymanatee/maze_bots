@@ -64,30 +64,24 @@ public class GameRunnerBaseTests
         AssertThat(emitCount).IsEqual(1);
     }
 
+    // GoStraight spawns an RLController, so this is the case the old EnableRlSync flag got
+    // wrong: the scene wants RL, but no Python client is driving this process, and creating
+    // Sync anyway pauses the tree and blocks on a handshake that will never arrive. The
+    // matching positive case can only be proven end-to-end against a real client
+    // (rl_godot.constant_action_check), not from here.
+    //
+    // This also fails loudly if the gdUnit4 runner ever starts passing --port= itself, which
+    // would silently invalidate the signal RlSyncLaunch reads.
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public void Ready_WithRlSyncDisabled_HasNoSyncChild()
+    public void Ready_OnAnRlMapWithNoPythonClient_HasNoSyncChild()
     {
-        var gameRunner = GD.Load<PackedScene>("res://game/GameRunnerBase.tscn").Instantiate<GameRunnerBase>();
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var map = (Node3D)runner.Scene();
+        var game = map.GetChildren().OfType<GameRunnerBase>().First();
 
-        // EnableRlSync defaults false; ISceneRunner.Load adds the node to the tree, triggering _Ready().
-        using var runner = ISceneRunner.Load(gameRunner, true, false);
-
-        AssertThat(gameRunner.GetNodeOrNull("Sync")).IsNull();
-    }
-
-    [TestCase]
-    [RequireGodotRuntime]
-    [TestCategory("Integration")]
-    public void Ready_WithRlSyncEnabled_AddsSyncChild()
-    {
-        var gameRunner = GD.Load<PackedScene>("res://game/GameRunnerBase.tscn").Instantiate<GameRunnerBase>();
-        gameRunner.EnableRlSync = true;
-
-        using var runner = ISceneRunner.Load(gameRunner, true, false);
-
-        AssertThat(gameRunner.GetNodeOrNull("Sync")).IsNotNull();
+        AssertThat(game.GetNodeOrNull("Sync")).IsNull();
     }
 
     [TestCase]

@@ -7,7 +7,6 @@ namespace MazeBots;
 public partial class GameRunnerBase : Node3D, IResettable
 {
     [Export] public float TimeLimitSeconds = 60.0f;
-    [Export] public bool EnableRlSync = false;
 
     [Signal] public delegate void GameEndedEventHandler(GameResult result, Player winner);
 
@@ -28,7 +27,20 @@ public partial class GameRunnerBase : Node3D, IResettable
 
         Reset();
 
-        if (EnableRlSync)
+        // Whether Sync belongs in the tree is a property of how the process was launched,
+        // not of the scene: it pauses the tree and then blocks on a handshake with no
+        // timeout, so creating it without a client hangs anything that merely loads an RL
+        // map — a test, an editor run, a tool.
+        bool clientAttached = RlSyncLaunch.PythonClientAttached(OS.GetCmdlineArgs());
+        string mismatch = RlSyncLaunch.DescribeMismatch(
+            clientAttached,
+            GetChildren().OfType<SpawnMarker>().Any(spawn => spawn.Controller is RLController));
+        if (mismatch is not null)
+        {
+            GD.PushWarning($"GameRunnerBase: {mismatch}");
+        }
+
+        if (clientAttached)
         {
             var sync = GD.Load<PackedScene>("res://game/Sync.tscn").Instantiate();
             sync.Name = "Sync";
