@@ -14,6 +14,35 @@ public partial class PlayerTests
         public override Command GetCommand() => Next;
     }
     [TestCase]
+    public void ClampMovementDirection_LeavesSubUnitVectorsAlone()
+    {
+        var halfSpeed = new Vector3(0.5f, 0.0f, 0.0f);
+        AssertThat(Player.ClampMovementDirection(halfSpeed)).IsEqual(halfSpeed);
+        AssertThat(Player.ClampMovementDirection(Vector3.Zero)).IsEqual(Vector3.Zero);
+    }
+
+    [TestCase]
+    public void ClampMovementDirection_CapsTheDiagonalAtUnitLength()
+    {
+        // The corner of the policy's [-1, 1]^2 action box: length sqrt(2) before the clamp.
+        Vector3 clamped = Player.ClampMovementDirection(new Vector3(1.0f, 0.0f, -1.0f));
+
+        AssertThat(clamped.Length()).IsEqualApprox(1.0f, 1e-5f);
+        // Direction must survive the clamp; only the magnitude changes.
+        AssertThat(clamped.X).IsEqualApprox(0.70710678f, 1e-5f);
+        AssertThat(clamped.Z).IsEqualApprox(-0.70710678f, 1e-5f);
+    }
+
+    [TestCase]
+    public void ClampMovementDirection_DiagonalIsNoFasterThanStraight()
+    {
+        float straight = Player.ClampMovementDirection(new Vector3(0.0f, 0.0f, -1.0f)).Length();
+        float diagonal = Player.ClampMovementDirection(new Vector3(1.0f, 0.0f, -1.0f)).Length();
+
+        AssertThat(diagonal).IsEqualApprox(straight, 1e-5f);
+    }
+
+    [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
     public void GetCooldown_Melee_ReturnsMeleeCooldown()

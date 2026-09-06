@@ -40,6 +40,15 @@ public partial class Player : CharacterBody3D, IDamageable
         health.HealthChanged += OnHealthChanged;
     }
 
+    /// Caps a movement direction at unit length, leaving shorter vectors untouched so a
+    /// controller keeps a throttle. Enforced here rather than per-controller because it is
+    /// what makes MovementSpeed the actual top speed: RLController passes the policy's raw
+    /// (strafe, forward) pair, each component in [-1, 1], so a corner action used to move
+    /// sqrt(2) times faster than straight ahead and PPO learned to strafe for free speed.
+    /// ManualController never hit this -- Input.GetVector already normalizes past length 1.
+    public static Vector3 ClampMovementDirection(Vector3 direction) =>
+        direction.LengthSquared() > 1.0f ? direction.Normalized() : direction;
+
     public override void _PhysicsProcess(double delta)
     {
         Vector3 velocity = Vector3.Zero;
@@ -59,7 +68,7 @@ public partial class Player : CharacterBody3D, IDamageable
             Command command = controller.GetCommand();
             bool onCooldown = !cooldownTimer.IsStopped();
             float speed = onCooldown ? MovementSpeed * CooldownSpeedFraction : MovementSpeed;
-            velocity += command.direction * speed;
+            velocity += ClampMovementDirection(command.direction) * speed;
 
             if (!onCooldown)
             {
