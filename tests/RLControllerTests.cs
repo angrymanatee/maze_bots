@@ -116,6 +116,13 @@ public class RLControllerTests
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
         var controller = (RLController)runner.Scene();
+        // PopReward evaluates decision-cadence terms before returning, and StepPenalty is
+        // one since it charges per agent decision. Disable it so this test measures the
+        // accumulate/return/reset plumbing rather than the penalty's current magnitude.
+        foreach (StepPenalty penalty in controller.GetChildren().OfType<StepPenalty>())
+        {
+            penalty.Enabled = false;
+        }
         controller.AccumulateReward(0f, 2.0f);
         var rlAgentNode = controller.GetNode("RLAgent");
 

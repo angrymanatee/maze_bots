@@ -19,6 +19,15 @@ public class StepPenaltyTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
+    public void Cadence_IsPerDecision_SoThePenaltyIsPerAgentStepNotPerElapsedFrame()
+    {
+        var term = AutoFree(new StepPenalty());
+        AssertThat(term.Cadence).IsEqual(RewardCadence.Decision);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
     public void EnabledByDefault()
     {
         var term = AutoFree(new StepPenalty());

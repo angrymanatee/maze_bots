@@ -91,8 +91,14 @@ public class ControllerBaseTests
     public void PhysicsProcess_SumsOnlyEnabledTerms()
     {
         var controller = AutoFree(new ControllerBase());
-        var enabled = new StepPenalty { Penalty = 0.1f };      // contributes -0.1
-        var disabled = new StepPenalty { Penalty = 0.5f, Enabled = false };
+        // RecordingTerm rather than StepPenalty: this test is about ControllerBase summing
+        // enabled terms, and pinning it to a concrete term made it fail when StepPenalty
+        // moved to Decision cadence -- a change that has nothing to do with what it asserts.
+        var enabled = new RecordingTerm(RewardCadence.PhysicsFrame, contribution: -0.1f);
+        var disabled = new RecordingTerm(RewardCadence.PhysicsFrame, contribution: -0.5f)
+        {
+            Enabled = false,
+        };
         controller.AddChild(enabled);
         controller.AddChild(disabled);
         controller._Ready();   // caches term children
