@@ -6,10 +6,10 @@ var _pop_done: Callable
 var last_action: Dictionary = {}
 
 
-func init_bridge(get_obs: Callable, pop_reward: Callable, pop_done: Callable) -> void:
-	_get_obs = get_obs
-	_pop_reward = pop_reward
-	_pop_done = pop_done
+func init_bridge(get_obs_func: Callable, pop_reward_func: Callable, pop_done_func: Callable) -> void:
+	_get_obs = get_obs_func
+	_pop_reward = pop_reward_func
+	_pop_done = pop_done_func
 
 
 func get_obs() -> Dictionary:
