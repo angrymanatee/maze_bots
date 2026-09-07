@@ -15,8 +15,15 @@ public partial class MapBase : Node3D, IResettable
     [Export] public float TrapHalfExtent = 1.0f;
     [Export] public float TrapOnPathProbability = 0.5f;
 
-    private static readonly ConfigSource LayoutConfigSource =
+    private static readonly ConfigSource DefaultLayoutConfigSource =
         new("res://configs/layout_default.cfg", "--layout-config=");
+
+    // Test-only seam: MapBaseTests sets this to point layout resolution at a specific config
+    // file. Needed because the real path comes from OS.GetCmdlineUserArgs(), which reflects
+    // the actual process argv and can't be faked mid-run to exercise the mismatch guard.
+    internal static ConfigSource LayoutConfigSourceOverride;
+
+    private static ConfigSource LayoutConfigSource => LayoutConfigSourceOverride ?? DefaultLayoutConfigSource;
 
     private LayoutSpec spec;
     private LayoutSample sceneDefaults;

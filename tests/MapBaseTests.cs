@@ -29,11 +29,43 @@ public class MapBaseTests
     {
         // GoStraight loaded while the layout config declares GoStraightTrap: the ranges were
         // authored for different geometry, so randomization must switch itself off rather
-        // than sample spawns against the wrong walls.
-        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
-        var map = (MapBase)runner.Scene();
+        // than sample spawns against the wrong walls. layout_GoStraightTrap.cfg is enabled,
+        // so without the mismatch guard this would come out RandomizeLayout == true.
+        MapBase.LayoutConfigSourceOverride =
+            new ConfigSource("res://configs/layout_GoStraightTrap.cfg", "--layout-config=");
+        try
+        {
+            using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+            var map = (MapBase)runner.Scene();
 
-        AssertThat(map.RandomizeLayout).IsFalse();
+            AssertThat(map.RandomizeLayout).IsFalse();
+        }
+        finally
+        {
+            MapBase.LayoutConfigSourceOverride = null;
+        }
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void MatchedLayoutConfigMap_KeepsRandomizationEnabled()
+    {
+        // Same enabled config, but loaded on the map it declares: the guard must not
+        // disable randomization just because a config with a `map` key is present.
+        MapBase.LayoutConfigSourceOverride =
+            new ConfigSource("res://configs/layout_GoStraightTrap.cfg", "--layout-config=");
+        try
+        {
+            using var runner = ISceneRunner.Load("res://maps/GoStraightTrap.tscn", true, false);
+            var map = (MapBase)runner.Scene();
+
+            AssertThat(map.RandomizeLayout).IsTrue();
+        }
+        finally
+        {
+            MapBase.LayoutConfigSourceOverride = null;
+        }
     }
 
     [TestCase]
