@@ -3,4 +3,7 @@
   <RunConfiguration>
     <TestCaseFilter>TestCategory=Integration</TestCaseFilter>
   </RunConfiguration>
+  <GdUnit4>
+    <Parameters>--headless</Parameters>
+  </GdUnit4>
 </RunSettings>
