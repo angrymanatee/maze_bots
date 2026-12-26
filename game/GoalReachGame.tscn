@@ -2,11 +2,9 @@
 
 [ext_resource type="Script" uid="uid://cjirry2yyr0lu" path="res://game/GoalReachGame.cs" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://damv8sxblkofg" path="res://ui/HUD.tscn" id="2_hud"]
-[ext_resource type="PackedScene" uid="uid://csu5p2bxjpd0q" path="res://player/Player.tscn" id="6_player"]
 
 [node name="GoalReachGame" type="Node3D" unique_id=997214067]
 script = ExtResource("1_script")
-PlayerScene = ExtResource("6_player")
 
 [node name="CountdownTimer" type="Timer" parent="." unique_id=996147752]
 one_shot = true

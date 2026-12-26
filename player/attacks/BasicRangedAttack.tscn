@@ -1,8 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://bc425j3ypju5y"]
 
-[ext_resource type="Script" path="res://player/attacks/BasicRangedAttack.cs" id="1"]
+[ext_resource type="Script" uid="uid://cnogkyol2cwi2" path="res://player/attacks/BasicRangedAttack.cs" id="1"]
 [ext_resource type="PackedScene" path="res://player/attacks/Projectile.tscn" id="2"]
 
-[node name="BasicRangedAttack" type="Node3D"]
+[node name="BasicRangedAttack" type="Node3D" unique_id=1333928204]
 script = ExtResource("1")
 ProjectileScene = ExtResource("2")

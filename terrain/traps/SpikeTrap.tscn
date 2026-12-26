@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bo5v77bq856e2"]
 
 [ext_resource type="Script" uid="uid://bvqyhxecl3vhr" path="res://terrain/traps/SpikeTrap.cs" id="1_sptrp"]
 
@@ -18,25 +18,25 @@ size = Vector3(2, 0.5, 2)
 resource_local_to_scene = true
 size = Vector3(2, 0.5, 2)
 
-[node name="SpikeTrap" type="Area3D"]
+[node name="SpikeTrap" type="Area3D" unique_id=159795084]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_sptrp")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=132088429]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 shape = SubResource("BoxShape3D_area")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=818331071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 mesh = SubResource("BoxMesh_sptrp")
 
-[node name="SensorBody" type="StaticBody3D" parent="."]
+[node name="SensorBody" type="StaticBody3D" parent="." unique_id=1428089405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SensorBody"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SensorBody" unique_id=751221477]
 shape = SubResource("BoxShape3D_sensor")
 
-[node name="DamageTimer" type="Timer" parent="."]
+[node name="DamageTimer" type="Timer" parent="." unique_id=1450488254]

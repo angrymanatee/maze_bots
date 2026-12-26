@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dl68j16gcg4y5"]
 
-[ext_resource type="Script" path="res://player/attacks/ActionBase.cs" id="1"]
+[ext_resource type="Script" uid="uid://n2e1rxb5ppej" path="res://player/attacks/ActionBase.cs" id="1"]
 
-[node name="ActionBase" type="Node3D"]
+[node name="ActionBase" type="Node3D" unique_id=368382594]
 script = ExtResource("1")

@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://0hdfuchb5c36"]
 
-[ext_resource type="Script" path="res://player/controllers/sensors/GoalBearingSensor.cs" id="1"]
+[ext_resource type="Script" uid="uid://dq86c2ec00eod" path="res://player/controllers/sensors/GoalBearingSensor.cs" id="1"]
 
-[node name="GoalBearingSensor" type="Node3D"]
+[node name="GoalBearingSensor" type="Node3D" unique_id=670117300]
 script = ExtResource("1")

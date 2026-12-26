@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cruvkvtj8qwy8"]
 
-[ext_resource type="Script" path="res://addons/godot_rl_agents/sync.gd" id="1"]
+[ext_resource type="Script" uid="uid://b1j4coghhiae7" path="res://addons/godot_rl_agents/sync.gd" id="1"]
 
-[node name="Sync" type="Node"]
+[node name="Sync" type="Node" unique_id=1456221912]
 script = ExtResource("1")

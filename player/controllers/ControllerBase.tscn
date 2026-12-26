@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://ukfp70pnpww6"]
 
-[ext_resource type="Script" path="res://player/controllers/ControllerBase.cs" id="1"]
+[ext_resource type="Script" uid="uid://c8f336s5ekinp" path="res://player/controllers/ControllerBase.cs" id="1"]
 
-[node name="ControllerBase" type="Node3D"]
+[node name="ControllerBase" type="Node3D" unique_id=1636993071]
 script = ExtResource("1")

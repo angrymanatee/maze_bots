@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" uid="uid://dueonwryf04x3" path="res://ui/HUD.cs" id="1_script"]
 
-[node name="HUD" type="CanvasLayer"]
+[node name="HUD" type="CanvasLayer" unique_id=87158106]
 script = ExtResource("1_script")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="." unique_id=842937700]
 offset_right = 300.0
 offset_bottom = 200.0
 theme_override_constants/margin_left = 16
@@ -13,26 +13,25 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
-[node name="VBox" type="VBoxContainer" parent="Margin"]
+[node name="VBox" type="VBoxContainer" parent="Margin" unique_id=625724343]
 layout_mode = 2
 
-[node name="TimeLabel" type="Label" parent="Margin/VBox"]
+[node name="TimeLabel" type="Label" parent="Margin/VBox" unique_id=1176881960]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "0:00"
 
-[node name="HealthLabel" type="Label" parent="Margin/VBox"]
+[node name="HealthLabel" type="Label" parent="Margin/VBox" unique_id=1875649151]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Health: 0/0"
 
-[node name="AmmoLabel" type="Label" parent="Margin/VBox"]
+[node name="AmmoLabel" type="Label" parent="Margin/VBox" unique_id=1002158033]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Ammo: 0/0"
 
-[node name="ResultLabel" type="Label" parent="Margin/VBox"]
+[node name="ResultLabel" type="Label" parent="Margin/VBox" unique_id=104445731]
+visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-visible = false
-text = ""

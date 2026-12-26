@@ -1,36 +1,36 @@
-[gd_scene load_steps=3 format=3 uid="uid://bav1cl8uwc45c"]
+[gd_scene format=3 uid="uid://bav1cl8uwc45c"]
 
-[ext_resource type="Script" path="res://addons/godot_rl_agents/sensors/sensors_2d/RGBCameraSensor2D.gd" id="1_txpo2"]
+[ext_resource type="Script" uid="uid://c3vecmlwqe8us" path="res://addons/godot_rl_agents/sensors/sensors_2d/RGBCameraSensor2D.gd" id="1_txpo2"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_jks1s"]
 viewport_path = NodePath("SubViewport")
 
-[node name="RGBCameraSensor2D" type="Node2D"]
+[node name="RGBCameraSensor2D" type="Node2D" unique_id=1258498829]
 script = ExtResource("1_txpo2")
-displayed_image_scale_factor = Vector2(3, 3)
 
-[node name="RemoteTransform" type="RemoteTransform2D" parent="."]
+[node name="RemoteTransform" type="RemoteTransform2D" parent="." unique_id=1106999125]
 remote_path = NodePath("../SubViewport/Camera")
 
-[node name="SubViewport" type="SubViewport" parent="."]
+[node name="SubViewport" type="SubViewport" parent="." unique_id=452017188]
 canvas_item_default_texture_filter = 0
 size = Vector2i(36, 36)
 render_target_update_mode = 4
 
-[node name="Camera" type="Camera2D" parent="SubViewport"]
+[node name="Camera" type="Camera2D" parent="SubViewport" unique_id=1083137004]
 position_smoothing_speed = 2.0
 
-[node name="Control" type="Window" parent="."]
+[node name="Control" type="Window" parent="." unique_id=1267981641]
 canvas_item_default_texture_filter = 0
+oversampling_override = 1.0
 title = "CameraSensor"
 position = Vector2i(20, 40)
 size = Vector2i(64, 64)
 theme_override_font_sizes/title_font_size = 12
 metadata/_edit_use_anchors_ = true
 
-[node name="CameraTexture" type="Sprite2D" parent="Control"]
+[node name="CameraTexture" type="Sprite2D" parent="Control" unique_id=1206933797]
 texture = SubResource("ViewportTexture_jks1s")
 centered = false
 
-[node name="ProcessedTexture" type="Sprite2D" parent="Control"]
+[node name="ProcessedTexture" type="Sprite2D" parent="Control" unique_id=658584206]
 centered = false
