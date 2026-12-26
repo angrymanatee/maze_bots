@@ -19,7 +19,7 @@ public partial class RLController : ControllerBase
         base._Ready();
         DebugLog = RLConfig.GetBool("rl_controller", "debug_log", DebugLog);
         rlAgentNode = GetNode("RLAgent");
-        rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward), Callable.From(PopDone), Callable.From(PopInfo));
+        rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward), Callable.From(PopDone), Callable.From(GetInfo));
     }
 
     public override void OnGameEnded(GameResult result, Player winner)
@@ -36,19 +36,18 @@ public partial class RLController : ControllerBase
         };
     }
 
-    /// How the last episode ended, or empty if none ended since the previous call. The key
+    /// How the last episode ended, or empty if none ended since the previous PopDone. The key
     /// names are the ones Stable-Baselines3 looks for.
-    public Godot.Collections.Dictionary PopInfo()
-    {
-        Godot.Collections.Dictionary info = pendingInfo ?? new Godot.Collections.Dictionary();
-        pendingInfo = null;
-        return info;
-    }
+    ///
+    /// Only PopDone clears it: Sync's reply to a reset sends info but not done, so clearing it
+    /// here would leave the next step reporting an episode end with no outcome.
+    public Godot.Collections.Dictionary GetInfo() => pendingInfo ?? new Godot.Collections.Dictionary();
 
     public bool PopDone()
     {
         bool value = done;
         done = false;
+        pendingInfo = null;
         return value;
     }
 

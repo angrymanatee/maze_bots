@@ -233,7 +233,7 @@ public class RLControllerTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public void PopInfo_AfterGameEnded_ReturnsOutcomeOnce()
+    public void GetInfo_KeepsOutcomeUntilDoneIsPopped()
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
         var controller = (RLController)runner.Scene();
@@ -241,14 +241,17 @@ public class RLControllerTests
 
         controller.OnGameEnded(GameResult.TimedOut, null);
         var info = (Godot.Collections.Dictionary)rlAgentNode.Call("get_info");
-        var secondInfo = (Godot.Collections.Dictionary)rlAgentNode.Call("get_info");
+        var infoBeforeDone = (Godot.Collections.Dictionary)rlAgentNode.Call("get_info");
+        controller.PopDone();
+        var infoAfterDone = (Godot.Collections.Dictionary)rlAgentNode.Call("get_info");
 
         AssertThat((string)info["outcome"]).IsEqual("TimedOut");
         AssertThat((bool)info["TimeLimit.truncated"]).IsTrue();
         var terminalObservation = (Godot.Collections.Dictionary)info["terminal_observation"];
         AssertThat(terminalObservation.ContainsKey("rays")).IsTrue();
         AssertThat(terminalObservation.ContainsKey("goalbearing")).IsTrue();
-        AssertThat(secondInfo.Count).IsEqual(0);
+        AssertThat((string)infoBeforeDone["outcome"]).IsEqual("TimedOut");
+        AssertThat(infoAfterDone.Count).IsEqual(0);
     }
 
     // A death reaches the controller twice: from Player.OnHealthChanged, then again from
@@ -256,17 +259,16 @@ public class RLControllerTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public void PopInfo_KeepsFirstResult()
+    public void GetInfo_KeepsFirstResult()
     {
         using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
         var controller = (RLController)runner.Scene();
 
         controller.OnGameEnded(GameResult.Died, null);
         controller.OnGameEnded(GameResult.TimedOut, null);
-        var info = controller.PopInfo();
+        var info = controller.GetInfo();
 
         AssertThat((string)info["outcome"]).IsEqual("Died");
         AssertThat((bool)info["TimeLimit.truncated"]).IsFalse();
-        AssertThat(controller.PopInfo().Count).IsEqual(0);
     }
 }

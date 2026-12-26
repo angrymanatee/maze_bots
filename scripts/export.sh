@@ -47,6 +47,8 @@ esac
 
 export_macos() {
   mkdir -p build/macos
+  # Written by MLProjects after an export; a stale one would describe the wrong binary.
+  rm -f build/macos/build_info.json
   echo "Exporting macOS ($build_type)..."
   godot-mono --headless "$export_flag" "macOS" build/macos/MazeBots.app
   if [ ! -x build/macos/MazeBots.app/Contents/MacOS/MazeBots ]; then
@@ -57,6 +59,7 @@ export_macos() {
 
 export_linux() {
   mkdir -p build/linux
+  rm -f build/linux/build_info.json
   echo "Exporting Linux ($build_type)..."
   godot-mono --headless "$export_flag" "Linux" build/linux/MazeBots.x86_64
   if [ ! -x build/linux/MazeBots.x86_64 ]; then
