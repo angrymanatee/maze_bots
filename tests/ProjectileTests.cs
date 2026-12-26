@@ -53,15 +53,15 @@ public class ProjectileTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public void BodyEntered_EnemyBody_AppliesDamage_EmitsHitConfirmed_AndQueuesFree()
+    public void BodyEntered_Opponent_AppliesDamage_EmitsHitConfirmed_AndQueuesFree()
     {
         var projectile = AutoFree(new Projectile());
         projectile.Damage = 4.0f;
+        projectile.Team = Team.B;
         projectile._Ready();
 
         using var enemyRunner = ISceneRunner.Load("res://player/Player.tscn", true, false);
         var enemy = (Player)enemyRunner.Scene();
-        enemy.AddToGroup("Enemy");
         float healthBefore = enemy.Health.CurrentHealth;
 
         bool hitConfirmed = false;
@@ -77,9 +77,10 @@ public class ProjectileTests
     [TestCase]
     [RequireGodotRuntime]
     [TestCategory("Integration")]
-    public void BodyEntered_NonEnemyBody_DoesNotDamageOrQueueFree()
+    public void BodyEntered_Teammate_DoesNotDamageOrQueueFree()
     {
         var projectile = AutoFree(new Projectile());
+        projectile.Team = Team.A;
         projectile._Ready();
 
         using var bystanderRunner = ISceneRunner.Load("res://player/Player.tscn", true, false);

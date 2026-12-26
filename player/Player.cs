@@ -11,7 +11,7 @@ public partial class Player : CharacterBody3D, IDamageable
 {
     [Signal] public delegate void DiedEventHandler(Player player);
 
-    [Export] public Team Team = Team.A;
+    [Export] public Team Team { get; set; } = Team.A;
 
     [Export] public float MovementSpeed = 5.0f;
     [Export] public float MaxTurnRate = 3.0f;
@@ -109,6 +109,8 @@ public partial class Player : CharacterBody3D, IDamageable
 
     private void DoAction(Action action)
     {
+        meleeAttack.Team = Team;
+        rangedAttack.Team = Team;
         switch (action)
         {
             case Action.Melee: meleeAttack.Run(); break;
