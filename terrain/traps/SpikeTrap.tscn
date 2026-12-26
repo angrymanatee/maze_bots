@@ -40,3 +40,4 @@ collision_mask = 0
 shape = SubResource("BoxShape3D_sensor")
 
 [node name="DamageTimer" type="Timer" parent="." unique_id=1450488254]
+process_callback = 0

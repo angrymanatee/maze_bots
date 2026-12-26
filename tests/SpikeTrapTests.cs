@@ -260,4 +260,15 @@ public class SpikeTrapTests
         // A second Reset on an already-clear trap must not throw.
         trap.Reset();
     }
+
+    // On the idle callback, damage per second would fall as training speed rises.
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void DamageTimer_UsesPhysicsCallback()
+    {
+        using var runner = ISceneRunner.Load(TrapScene, true, false);
+        var timer = runner.Scene().GetNode<Timer>("DamageTimer");
+        AssertThat(timer.ProcessCallback == Timer.TimerProcessCallback.Physics).IsTrue();
+    }
 }

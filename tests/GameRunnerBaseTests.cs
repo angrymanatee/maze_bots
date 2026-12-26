@@ -128,4 +128,19 @@ public class GameRunnerBaseTests
         AssertThat(player.GlobalPosition.Z).IsEqualApprox(-3.0f, 1e-4f);
         AssertThat(shaping).IsNotNull();
     }
+
+    // Idle-callback timers fire at most once per rendered frame, so they run slow whenever
+    // training packs several physics ticks into one frame.
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void CountdownTimer_UsesPhysicsCallback()
+    {
+        foreach (string scene in new[] { "res://game/GameRunnerBase.tscn", "res://game/GoalReachGame.tscn" })
+        {
+            using var runner = ISceneRunner.Load(scene, true, false);
+            var timer = runner.Scene().GetNode<Timer>("CountdownTimer");
+            AssertThat(timer.ProcessCallback == Timer.TimerProcessCallback.Physics).IsTrue();
+        }
+    }
 }

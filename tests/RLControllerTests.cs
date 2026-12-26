@@ -84,7 +84,9 @@ public class RLControllerTests
     [TestCategory("Integration")]
     public void OnGameEnded_SetsDonePoppedByPopDone()
     {
-        var controller = AutoFree(new RLController());
+        // In the tree, because ending a game reads the sensors for the final observation.
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
 
         controller.OnGameEnded(GameResult.Won, null);
 
@@ -226,5 +228,45 @@ public class RLControllerTests
 
         AssertThat((int)((Godot.Collections.Array)raysSpace["size"])[0]).IsEqual(48);
         AssertThat((int)((Godot.Collections.Array)bearingSpace["size"])[0]).IsEqual(3);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void PopInfo_AfterGameEnded_ReturnsOutcomeOnce()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
+        var rlAgentNode = controller.GetNode("RLAgent");
+
+        controller.OnGameEnded(GameResult.TimedOut, null);
+        var info = (Godot.Collections.Dictionary)rlAgentNode.Call("get_info");
+        var secondInfo = (Godot.Collections.Dictionary)rlAgentNode.Call("get_info");
+
+        AssertThat((string)info["outcome"]).IsEqual("TimedOut");
+        AssertThat((bool)info["TimeLimit.truncated"]).IsTrue();
+        var terminalObservation = (Godot.Collections.Dictionary)info["terminal_observation"];
+        AssertThat(terminalObservation.ContainsKey("rays")).IsTrue();
+        AssertThat(terminalObservation.ContainsKey("goalbearing")).IsTrue();
+        AssertThat(secondInfo.Count).IsEqual(0);
+    }
+
+    // A death reaches the controller twice: from Player.OnHealthChanged, then again from
+    // GameRunnerBase.EndRound.
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void PopInfo_KeepsFirstResult()
+    {
+        using var runner = ISceneRunner.Load("res://player/controllers/RLController.tscn", true, false);
+        var controller = (RLController)runner.Scene();
+
+        controller.OnGameEnded(GameResult.Died, null);
+        controller.OnGameEnded(GameResult.TimedOut, null);
+        var info = controller.PopInfo();
+
+        AssertThat((string)info["outcome"]).IsEqual("Died");
+        AssertThat((bool)info["TimeLimit.truncated"]).IsFalse();
+        AssertThat(controller.PopInfo().Count).IsEqual(0);
     }
 }

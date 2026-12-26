@@ -12,16 +12,38 @@ public partial class RLController : ControllerBase
 
     private Node rlAgentNode;
     private bool done;
+    private Godot.Collections.Dictionary pendingInfo;
 
     public override void _Ready()
     {
         base._Ready();
         DebugLog = RLConfig.GetBool("rl_controller", "debug_log", DebugLog);
         rlAgentNode = GetNode("RLAgent");
-        rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward), Callable.From(PopDone));
+        rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward), Callable.From(PopDone), Callable.From(PopInfo));
     }
 
-    public override void OnGameEnded(GameResult result, Player winner) => done = true;
+    public override void OnGameEnded(GameResult result, Player winner)
+    {
+        done = true;
+        // Captured now because MapBase resets the round as soon as this cascade finishes, so
+        // by the time Sync asks, the sensors already see the next episode. The first result
+        // wins: a death is reported by Player and then again by GameRunnerBase.
+        pendingInfo ??= new Godot.Collections.Dictionary
+        {
+            ["outcome"] = result.ToString(),
+            ["TimeLimit.truncated"] = EpisodeOutcome.IsTimeLimit(result),
+            ["terminal_observation"] = GetObservationDict(),
+        };
+    }
+
+    /// How the last episode ended, or empty if none ended since the previous call. The key
+    /// names are the ones Stable-Baselines3 looks for.
+    public Godot.Collections.Dictionary PopInfo()
+    {
+        Godot.Collections.Dictionary info = pendingInfo ?? new Godot.Collections.Dictionary();
+        pendingInfo = null;
+        return info;
+    }
 
     public bool PopDone()
     {
