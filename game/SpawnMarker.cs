@@ -48,6 +48,9 @@ public partial class SpawnMarker : Marker3D
             return;
         }
         player.RemoveChild(controller);
+        // QueueFree leaves the body in the physics world until the end of the frame, where it
+        // would push a new player spawning on the same spot.
+        player.CollisionLayer = 0;
         player.QueueFree();
         player = null;
     }

@@ -143,4 +143,26 @@ public class GameRunnerBaseTests
             AssertThat(timer.ProcessCallback == Timer.TimerProcessCallback.Physics).IsTrue();
         }
     }
+
+    // The outgoing player's body stays in the physics world until the end of the frame.
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public async Task Reset_NewPlayerIsNotPushedByTheOutgoingOne()
+    {
+        using var world = new TestWorld("res://maps/GoStraight.tscn");
+        var game = world.Root.GetChildren().OfType<GameRunnerBase>().First();
+        await world.Ticks(5);
+        var outgoing = game.GetChildren().OfType<Player>().Last();
+        var spawn = game.GetChildren().OfType<SpawnMarker>().First();
+        outgoing.GlobalPosition = spawn.GlobalPosition + new Vector3(0.2f, 0, 0);
+
+        game.Reset();
+        await world.Ticks(3);
+
+        var incoming = game.GetChildren().OfType<Player>().Last();
+        AssertThat(incoming).IsNotEqual(outgoing);
+        AssertThat(incoming.GlobalPosition.X).IsEqualApprox(spawn.GlobalPosition.X, 1e-6f);
+        AssertThat(incoming.GlobalPosition.Z).IsEqualApprox(spawn.GlobalPosition.Z, 1e-6f);
+    }
 }
