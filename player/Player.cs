@@ -28,12 +28,13 @@ public partial class Player : CharacterBody3D, IDamageable
     private uint livingLayer;
     private uint livingMask;
 
-    // Null until Configure: solo maps let a player use either attack.
-    private Action? onlyAttack;
 
     public Health Health => health;
     public BasicRangedAttack RangedAttack => rangedAttack;
     public BasicMeleeAttack MeleeAttack => meleeAttack;
+
+    /// The only attack this player may use. Null until Configure: solo maps allow either.
+    public Action? RoleAttack { get; private set; }
 
     /// False between dying and Revive. A dead player stays in the tree, because its RL agent
     /// has to exist for the life of the process, but nothing can see, touch or move it.
@@ -44,7 +45,7 @@ public partial class Player : CharacterBody3D, IDamageable
 
     /// 1 for a role whose attack doesn't use ammo.
     public float AmmoFraction =>
-        onlyAttack == Action.Melee || rangedAttack.MaxAmmo <= 0
+        RoleAttack == Action.Melee || rangedAttack.MaxAmmo <= 0
             ? 1.0f
             : (float)rangedAttack.CurrentAmmo / rangedAttack.MaxAmmo;
 
@@ -67,7 +68,7 @@ public partial class Player : CharacterBody3D, IDamageable
     /// Applies a role's stats and fills health and ammo. Call once the player is in the tree.
     public void Configure(RoleStats stats)
     {
-        onlyAttack = stats.Attack;
+        RoleAttack = stats.Attack;
         MovementSpeed = stats.Speed;
         MeleeCooldown = stats.Cooldown;
         RangedCooldown = stats.Cooldown;
@@ -174,6 +175,7 @@ public partial class Player : CharacterBody3D, IDamageable
         if (!Alive || current > 0) return;
         Alive = false;
         Visible = false;
+        Velocity = Vector3.Zero;
         CollisionLayer = 0;
         CollisionMask = 0;
         meleeAttack.Cancel();
@@ -181,7 +183,7 @@ public partial class Player : CharacterBody3D, IDamageable
         EmitSignal(SignalName.Died, this);
     }
 
-    private bool Allows(Action action) => onlyAttack is null || action == onlyAttack;
+    private bool Allows(Action action) => RoleAttack is null || action == RoleAttack;
 
     private void DoAction(Action action)
     {

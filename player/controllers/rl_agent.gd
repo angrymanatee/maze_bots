@@ -4,6 +4,7 @@ var _get_obs: Callable
 var _pop_reward: Callable
 var _pop_done: Callable
 var _pop_info: Callable
+var _can_attack: bool
 var last_action: Dictionary = {}
 
 
@@ -11,12 +12,14 @@ func init_bridge(
 	get_obs_func: Callable,
 	pop_reward_func: Callable,
 	pop_done_func: Callable,
-	pop_info_func: Callable
+	pop_info_func: Callable,
+	can_attack: bool
 ) -> void:
 	_get_obs = get_obs_func
 	_pop_reward = pop_reward_func
 	_pop_done = pop_done_func
 	_pop_info = pop_info_func
+	_can_attack = can_attack
 
 
 func get_obs() -> Dictionary:
@@ -44,10 +47,13 @@ func get_info() -> Dictionary:
 
 
 func get_action_space() -> Dictionary:
-	return {
+	var space = {
 		"movement": {"size": 2, "action_type": "continuous"},
 		"rotation": {"size": 1, "action_type": "continuous"},
 	}
+	if _can_attack:
+		space["attack"] = {"size": 2, "action_type": "discrete"}
+	return space
 
 
 func set_action(action) -> void:

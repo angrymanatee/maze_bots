@@ -10,6 +10,10 @@ public partial class RLController : ControllerBase
     /// Godot console. Defaults false so headless training doesn't flood stdout.
     [Export] public bool DebugLog = false;
 
+    /// Whether the agent has an `attack` action (0 or 1). The weapon is the one in its role's
+    /// config, so it can't disagree with what the player is allowed to use.
+    [Export] public bool CanAttack = false;
+
     private Node rlAgentNode;
     private bool done;
     private Godot.Collections.Dictionary pendingInfo;
@@ -19,7 +23,7 @@ public partial class RLController : ControllerBase
         base._Ready();
         DebugLog = RLConfig.GetBool("rl_controller", "debug_log", DebugLog);
         rlAgentNode = GetNode("RLAgent");
-        rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward), Callable.From(PopDone), Callable.From(GetInfo));
+        rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward), Callable.From(PopDone), Callable.From(GetInfo), CanAttack);
     }
 
     public override void OnGameEnded(GameResult result, Player winner)
@@ -51,8 +55,12 @@ public partial class RLController : ControllerBase
         return value;
     }
 
+    /// Only this agent's own sensors: another agent's are in the same group.
     public IEnumerable<Observation> CollectObservations() =>
-        GetTree().GetNodesInGroup("observation").OfType<IObservation>().Select(o => o.GetObservation());
+        GetTree().GetNodesInGroup("observation")
+            .Where(IsAncestorOf)
+            .OfType<IObservation>()
+            .Select(o => o.GetObservation());
 
     public Godot.Collections.Dictionary GetObservationDict()
     {
@@ -107,12 +115,18 @@ public partial class RLController : ControllerBase
             turn = (float)((Godot.Collections.Array)action["rotation"])[0];
         }
 
-        if (DebugLog)
+        Action attack = Action.None;
+        if (CanAttack && action.ContainsKey("attack") && (int)action["attack"] == 1)
         {
-            LogDebug("action", $"movement=({forward:F2},{strafe:F2}) rotation={turn:F2}");
+            attack = GetParent<Player>().RoleAttack ?? Action.None;
         }
 
-        return new Command(worldDirection, Action.None, turn);
+        if (DebugLog)
+        {
+            LogDebug("action", $"movement=({forward:F2},{strafe:F2}) rotation={turn:F2} attack={attack}");
+        }
+
+        return new Command(worldDirection, attack, turn);
     }
 
     private void LogDebug(string label, string details) =>

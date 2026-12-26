@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace MazeBots;
 
-public partial class DistanceShaping : RewardBase
+public partial class DistanceShaping : RewardBase, IRoundBound
 {
     // INVARIANT: this must equal the PPO trainer's discount factor (model.gamma). Ng-Harada-
     // Russell policy invariance only holds when F = gamma*Phi' - Phi is evaluated once per MDP
@@ -13,6 +13,12 @@ public partial class DistanceShaping : RewardBase
     // paying an action_repeat-times-oversized bonus for sitting far from the goal.
     [Export] public float Gamma = 0.99f;
     [Export] public float Weight = 1.0f;
+
+    /// Pays the exact negative, for the side that wants the runner kept away from the goal.
+    [Export] public bool Opposed = false;
+
+    /// Whose distance to the goal counts. Null means this node's own.
+    public Node3D Subject { get; private set; }
 
     public override RewardCadence Cadence => RewardCadence.Decision;
 
@@ -27,6 +33,9 @@ public partial class DistanceShaping : RewardBase
         Weight = RLConfig.GetFloat("distance_shaping", "weight", Weight);
     }
 
+    // Both sides measure the runner, so with Opposed on one of them their rewards sum to zero.
+    public void BindRound(ChaseGame game, Player self, Player opponent) => Subject = game.Runner;
+
     public static float ShapingDelta(float previousPotential, float currentPotential, float gamma)
         => gamma * currentPotential - previousPotential;
 
@@ -40,7 +49,7 @@ public partial class DistanceShaping : RewardBase
             return 0f;
         }
 
-        float currentPotential = -GlobalPosition.DistanceTo(goal.GlobalPosition);
+        float currentPotential = -(Subject ?? this).GlobalPosition.DistanceTo(goal.GlobalPosition);
 
         if (previousPotential is null)
         {
@@ -57,7 +66,7 @@ public partial class DistanceShaping : RewardBase
 
         float contribution = Weight * ShapingDelta(previousPotential.Value, currentPotential, Gamma);
         previousPotential = currentPotential;
-        return contribution;
+        return Opposed ? -contribution : contribution;
     }
 
     public override void Reset() => previousPotential = null;

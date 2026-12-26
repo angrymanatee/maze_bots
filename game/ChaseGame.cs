@@ -31,6 +31,9 @@ public partial class ChaseGame : GameRunnerBase
     public float RespawnFraction =>
         respawnTimer.IsStopped() ? 0.0f : (float)(respawnTimer.TimeLeft / respawnTimer.WaitTime);
 
+    /// RespawnFraction for the defender; always 0 for the runner, which never respawns.
+    public float RespawnFractionOf(Player player) => player == Defender ? RespawnFraction : 0.0f;
+
     // Before the spawn markers are ready, since that is when they create their controllers.
     public override void _EnterTree()
     {
@@ -90,6 +93,14 @@ public partial class ChaseGame : GameRunnerBase
         base.Reset();
         Runner.Died += OnRunnerDied;
         Defender.Died += OnDefenderDied;
+        foreach (SpawnMarker spawn in GetChildren().OfType<SpawnMarker>())
+        {
+            bool isRunner = spawn.Team == Team.A;
+            foreach (IRoundBound part in spawn.Controller.GetChildren().OfType<IRoundBound>())
+            {
+                part.BindRound(this, isRunner ? Runner : Defender, isRunner ? Defender : Runner);
+            }
+        }
     }
 
     protected override void ConfigurePlayer(SpawnMarker spawn, Player player)

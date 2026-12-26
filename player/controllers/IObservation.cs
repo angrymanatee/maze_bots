@@ -9,6 +9,8 @@ public enum ObservationKind
 {
     Rays,
     GoalBearing,
+    Self,
+    Opponent,
 }
 
 public struct Observation

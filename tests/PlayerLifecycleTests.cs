@@ -100,6 +100,7 @@ public class PlayerLifecycleTests
         AssertThat(player.CollisionLayer).IsEqual(0u);
         AssertThat(player.CollisionMask).IsEqual(0u);
         AssertThat(player.GlobalPosition).IsEqual(position);
+        AssertThat(player.Velocity).IsEqual(Vector3.Zero);
         AssertThat(player.Hit(1.0f)).IsFalse();
         AssertThat(target.Health.CurrentHealth).IsEqual(healthAtDeath);
     }

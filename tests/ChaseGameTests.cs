@@ -10,31 +10,6 @@ namespace MazeBots;
 [TestSuite]
 public class ChaseGameTests
 {
-    /// The real Chase map with both sides standing still unless a test moves them.
-    private sealed class ChaseWorld : IDisposable
-    {
-        public TestWorld World { get; }
-        public ChaseGame Game { get; }
-        public Goal Goal { get; }
-
-        public ChaseWorld()
-        {
-            ChaseGame.UserArgsOverride = new[] { "--runner=idle", "--defender=idle" };
-            World = new TestWorld("res://maps/Chase.tscn");
-            Game = World.Root.GetNode<ChaseGame>("ChaseGame");
-            Goal = Game.GetNode<Goal>("Goal");
-        }
-
-        public ControllerBase[] Controllers =>
-            Game.GetChildren().OfType<SpawnMarker>().Select(spawn => spawn.Controller).ToArray();
-
-        public void Dispose()
-        {
-            ChaseGame.UserArgsOverride = null;
-            World.Dispose();
-        }
-    }
-
     private static GameResult? WatchResult(ChaseGame game, System.Action body)
     {
         GameResult? result = null;
