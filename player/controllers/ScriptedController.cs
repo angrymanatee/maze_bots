@@ -1,0 +1,100 @@
+using Godot;
+
+namespace MazeBots;
+
+/// A hand-written defender. It picks a command every 8 physics ticks and holds it in between,
+/// so it reacts no faster than a trained policy.
+public abstract partial class ScriptedController : ControllerBase, IRoundBound
+{
+    private const int TicksPerDecision = 8;
+
+    /// A player's 0.25 m radius plus a margin.
+    private const float Clearance = 0.35f;
+    private const float AttackRange = 1.4f;
+    private static readonly float AttackHalfAngle = Mathf.DegToRad(30.0f);
+
+    private int ticksUntilDecision;
+    private Command held;
+
+    protected ChaseGame Game { get; private set; }
+    protected Player Self { get; private set; }
+
+    private float SecondsPerDecision => TicksPerDecision * (float)GetPhysicsProcessDeltaTime();
+
+    public int Decisions { get; private set; }
+
+    public void BindRound(ChaseGame game, Player self, Player opponent)
+    {
+        Game = game;
+        Self = self;
+        ticksUntilDecision = 0;
+    }
+
+    public override Command GetCommand()
+    {
+        if (ticksUntilDecision == 0)
+        {
+            held = Decide();
+            Decisions++;
+            ticksUntilDecision = TicksPerDecision;
+        }
+        ticksUntilDecision--;
+        return held;
+    }
+
+    protected abstract Command Decide();
+
+    /// Runs the runner down: around cover until close, then straight at them, swinging
+    /// whenever they are in reach.
+    protected Command ChaseRunner()
+    {
+        Vector3 offset = Game.Runner.GlobalPosition - Self.GlobalPosition;
+        bool canSee = CanSee(Game.Runner);
+        if (!canSee || offset.Length() > AttackRange)
+        {
+            return MoveTo(Game.Runner.GlobalPosition, canSee ? offset : null);
+        }
+        bool facing = Mathf.Abs(HeadingError(offset)) <= AttackHalfAngle;
+        return new Command(offset.Normalized(), facing ? Action.Melee : Action.None, TurnToward(offset));
+    }
+
+    /// Heads for `destination` around cover, facing `lookAlong` or else the way it moves.
+    protected Command MoveTo(Vector3 destination, Vector3? lookAlong)
+    {
+        Vector3 position = Self.GlobalPosition;
+        Vector2 waypoint = ChaseNavigator.NextWaypoint(
+            new Vector2(position.X, position.Z),
+            new Vector2(destination.X, destination.Z),
+            Game.Layout.Obstacles,
+            Clearance);
+        var travel = new Vector3(waypoint.X - position.X, 0.0f, waypoint.Y - position.Z);
+        // Slows down only for a waypoint it would otherwise overshoot before deciding again.
+        float reach = Self.MovementSpeed * SecondsPerDecision;
+        return new Command((travel / reach).LimitLength(1.0f), Action.None, TurnToward(lookAlong ?? travel));
+    }
+
+    private bool CanSee(Player player)
+    {
+        float height = Self.MeleeAttack.GlobalPosition.Y;
+        return !Hits.WallBetween(this, AtHeight(Self, height), AtHeight(player, height));
+    }
+
+    private static Vector3 AtHeight(Node3D node, float height) =>
+        new(node.GlobalPosition.X, height, node.GlobalPosition.Z);
+
+    private float HeadingError(Vector3 direction) =>
+        Mathf.Wrap(Heading(direction) - Self.GlobalRotation.Y, -Mathf.Pi, Mathf.Pi);
+
+    private static float Heading(Vector3 direction) => Mathf.Atan2(-direction.X, -direction.Z);
+
+    private float TurnToward(Vector3 direction)
+    {
+        if (direction.IsZeroApprox())
+        {
+            return 0.0f;
+        }
+        // The gain that closes the whole error in one decision, so holding it can't overshoot.
+        float gain = 1.0f / (Self.MaxTurnRate * SecondsPerDecision);
+        return ManualController.AimToTurnRate(Heading(direction), Self.GlobalRotation.Y, gain);
+    }
+}

@@ -9,7 +9,7 @@ namespace MazeBots;
 /// clock, with the physics step unchanged.
 public sealed class TestWorld : IDisposable
 {
-    private const int SpeedFactor = 10;
+    private const int SpeedFactor = 40;
 
     private readonly ISceneRunner runner;
     private readonly int originalTicksPerSecond = Engine.PhysicsTicksPerSecond;

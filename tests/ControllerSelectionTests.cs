@@ -11,7 +11,7 @@ public class ControllerSelectionTests
 
     [TestCase("runner", false, Folder + "ManualController.tscn")]
     [TestCase("runner", true, Folder + "RunnerRLController.tscn")]
-    [TestCase("defender", false, Folder + "ControllerBase.tscn")]
+    [TestCase("defender", false, Folder + "ChaserController.tscn")]
     [TestCase("defender", true, Folder + "DefenderRLController.tscn")]
     public void Resolve_DefaultsDependOnWhoLaunchedTheGame(string role, bool clientAttached, string expected)
     {
@@ -21,6 +21,8 @@ public class ControllerSelectionTests
     [TestCase("runner", "idle", Folder + "ControllerBase.tscn")]
     [TestCase("runner", "rl", Folder + "RunnerRLController.tscn")]
     [TestCase("defender", "rl", Folder + "DefenderRLController.tscn")]
+    [TestCase("defender", "chaser", Folder + "ChaserController.tscn")]
+    [TestCase("defender", "guard", Folder + "GuardController.tscn")]
     public void Resolve_ExplicitChoiceWins(string role, string choice, string expected)
     {
         string[] args = { "--map=Chase", $"--{role}={choice}" };

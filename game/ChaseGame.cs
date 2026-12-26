@@ -96,7 +96,8 @@ public partial class ChaseGame : GameRunnerBase
         foreach (SpawnMarker spawn in GetChildren().OfType<SpawnMarker>())
         {
             bool isRunner = spawn.Team == Team.A;
-            foreach (IRoundBound part in spawn.Controller.GetChildren().OfType<IRoundBound>())
+            foreach (IRoundBound part in spawn.Controller.GetChildren()
+                .Prepend(spawn.Controller).OfType<IRoundBound>())
             {
                 part.BindRound(this, isRunner ? Runner : Defender, isRunner ? Defender : Runner);
             }
