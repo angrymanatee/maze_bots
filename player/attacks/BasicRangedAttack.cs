@@ -12,7 +12,9 @@ public partial class BasicRangedAttack : ActionBase
 
     public int CurrentAmmo { get; private set; }
 
-    public override void _Ready()
+    public override void _Ready() => Refill();
+
+    public void Refill()
     {
         CurrentAmmo = MaxAmmo;
         EmitSignal(SignalName.AmmoChanged, CurrentAmmo, MaxAmmo);

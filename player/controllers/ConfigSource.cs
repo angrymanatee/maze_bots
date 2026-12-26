@@ -1,4 +1,5 @@
 using Godot;
+using System;
 using System.Linq;
 
 namespace MazeBots;
@@ -61,6 +62,19 @@ public class ConfigSource
 
     public string GetString(string section, string key, string defaultValue) =>
         File.GetValue(section, key, defaultValue).AsString();
+
+    public float RequireFloat(string section, string key) => Require(section, key).AsSingle();
+
+    public string RequireString(string section, string key) => Require(section, key).AsString();
+
+    private Variant Require(string section, string key)
+    {
+        if (!File.HasSectionKey(section, key))
+        {
+            throw new InvalidOperationException($"{ResolvedPath} has no [{section}] {key}");
+        }
+        return File.GetValue(section, key);
+    }
 
     public Aabb GetAabb(string section, string key, Aabb defaultValue) =>
         File.GetValue(section, key, defaultValue).AsAabb();

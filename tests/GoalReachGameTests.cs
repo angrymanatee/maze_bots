@@ -113,4 +113,19 @@ public class GoalReachGameTests
 
         AssertThat(capturedResult).IsEqual(GameResult.Died);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void Death_StillReportsDiedToTheController()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var game = ((Node3D)runner.Scene()).GetNode<GoalReachGame>("GoalReachGame");
+        var controller = (RLController)game.GetChildren().OfType<SpawnMarker>().First().Controller;
+
+        controller.GetParent<Player>().Hit(100.0f);
+
+        AssertThat((string)controller.GetInfo()["outcome"]).IsEqual("Died");
+        AssertThat(controller.PopDone()).IsTrue();
+    }
 }

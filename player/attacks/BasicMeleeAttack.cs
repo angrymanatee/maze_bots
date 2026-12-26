@@ -32,6 +32,14 @@ public partial class BasicMeleeAttack : ActionBase
         durationTimer.Start(Duration);
     }
 
+    /// Ends a swing early. Safe inside a physics callback.
+    public void Cancel()
+    {
+        durationTimer.Stop();
+        area.SetDeferred(Area3D.PropertyName.Monitoring, false);
+        area.Visible = false;
+    }
+
     // Overlaps are read every tick rather than taken from BodyEntered, which fires only on
     // entry and so would miss a target that steps out from behind a wall mid-swing.
     public override void _PhysicsProcess(double delta)

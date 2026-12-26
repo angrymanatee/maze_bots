@@ -25,10 +25,32 @@ public partial class Player : CharacterBody3D, IDamageable
     private Health health;
     private BasicMeleeAttack meleeAttack;
     private BasicRangedAttack rangedAttack;
-    private bool hasDied;
+    private uint livingLayer;
+    private uint livingMask;
+
+    // Null until Configure: solo maps let a player use either attack.
+    private Action? onlyAttack;
 
     public Health Health => health;
     public BasicRangedAttack RangedAttack => rangedAttack;
+    public BasicMeleeAttack MeleeAttack => meleeAttack;
+
+    /// False between dying and Revive. A dead player stays in the tree, because its RL agent
+    /// has to exist for the life of the process, but nothing can see, touch or move it.
+    public bool Alive { get; private set; } = true;
+
+    public float HealthFraction =>
+        health.MaxHealth > 0.0f ? Mathf.Clamp(health.CurrentHealth / health.MaxHealth, 0.0f, 1.0f) : 0.0f;
+
+    /// 1 for a role whose attack doesn't use ammo.
+    public float AmmoFraction =>
+        onlyAttack == Action.Melee || rangedAttack.MaxAmmo <= 0
+            ? 1.0f
+            : (float)rangedAttack.CurrentAmmo / rangedAttack.MaxAmmo;
+
+    /// Share of the cooldown still to run, 0 when ready to attack.
+    public float CooldownFraction =>
+        cooldownTimer.IsStopped() ? 0.0f : (float)(cooldownTimer.TimeLeft / cooldownTimer.WaitTime);
 
     public override void _Ready()
     {
@@ -38,6 +60,44 @@ public partial class Player : CharacterBody3D, IDamageable
         meleeAttack = GetNode<BasicMeleeAttack>("BasicMeleeAttack");
         rangedAttack = GetNode<BasicRangedAttack>("BasicRangedAttack");
         health.HealthChanged += OnHealthChanged;
+        livingLayer = CollisionLayer;
+        livingMask = CollisionMask;
+    }
+
+    /// Applies a role's stats and fills health and ammo. Call once the player is in the tree.
+    public void Configure(RoleStats stats)
+    {
+        onlyAttack = stats.Attack;
+        MovementSpeed = stats.Speed;
+        MeleeCooldown = stats.Cooldown;
+        RangedCooldown = stats.Cooldown;
+        meleeAttack.Damage = stats.Damage;
+        // A swing outlasting its cooldown would swallow the next one.
+        meleeAttack.Duration = Mathf.Min(meleeAttack.Duration, stats.Cooldown);
+        rangedAttack.Damage = stats.Damage;
+        rangedAttack.MaxAmmo = stats.Ammo;
+        health.MaxHealth = stats.Health;
+        Refill();
+    }
+
+    /// Brings a dead player back at full strength.
+    public void Revive(Vector3 position, float yaw)
+    {
+        GlobalPosition = position;
+        GlobalRotation = new Vector3(0.0f, yaw, 0.0f);
+        Velocity = Vector3.Zero;
+        cooldownTimer.Stop();
+        CollisionLayer = livingLayer;
+        CollisionMask = livingMask;
+        Visible = true;
+        Alive = true;
+        Refill();
+    }
+
+    private void Refill()
+    {
+        health.CurrentHealth = health.MaxHealth;
+        rangedAttack.Refill();
     }
 
     /// Caps a movement direction at unit length, leaving shorter vectors untouched so a
@@ -51,6 +111,11 @@ public partial class Player : CharacterBody3D, IDamageable
 
     public override void _PhysicsProcess(double delta)
     {
+        if (!Alive)
+        {
+            return;
+        }
+
         Vector3 velocity = Vector3.Zero;
         velocity.Y = Velocity.Y;
 
@@ -72,8 +137,9 @@ public partial class Player : CharacterBody3D, IDamageable
 
             if (!onCooldown)
             {
-                DoAction(command.action);
-                float cooldown = GetCooldown(command.action);
+                Action action = Allows(command.action) ? command.action : Action.None;
+                DoAction(action);
+                float cooldown = GetCooldown(action);
                 if (cooldown > 0.0f)
                 {
                     cooldownTimer.Start(cooldown);
@@ -91,6 +157,10 @@ public partial class Player : CharacterBody3D, IDamageable
 
     public bool Hit(float amount)
     {
+        if (!Alive)
+        {
+            return false;
+        }
         health.CurrentHealth -= amount;
         return true;
     }
@@ -101,11 +171,17 @@ public partial class Player : CharacterBody3D, IDamageable
 
     private void OnHealthChanged(float current, float max)
     {
-        if (hasDied || current > 0) return;
-        hasDied = true;
-        OnGameEnded(GameResult.Died, null);
+        if (!Alive || current > 0) return;
+        Alive = false;
+        Visible = false;
+        CollisionLayer = 0;
+        CollisionMask = 0;
+        meleeAttack.Cancel();
+        // Whether a death ends the round is the game's decision, not the player's.
         EmitSignal(SignalName.Died, this);
     }
+
+    private bool Allows(Action action) => onlyAttack is null || action == onlyAttack;
 
     private void DoAction(Action action)
     {

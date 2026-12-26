@@ -34,6 +34,7 @@ public partial class GoalReachGame : GameRunnerBase
 
     private void OnPlayerDied(Player player)
     {
+        player.OnGameEnded(GameResult.Died, null);
         aliveCount -= 1;
         if (aliveCount > 0) return;
         EndRound(GameResult.Died, null);
