@@ -18,4 +18,10 @@ public class EpisodeOutcomeTests
         AssertThat(EpisodeOutcome.IsTimeLimit(GameResult.Won)).IsFalse();
         AssertThat(EpisodeOutcome.IsTimeLimit(GameResult.Died)).IsFalse();
     }
+
+    [TestCase]
+    public void IsTimeLimit_ChaseTimeoutIsARealEnding()
+    {
+        AssertThat(EpisodeOutcome.IsTimeLimit(GameResult.Defended)).IsFalse();
+    }
 }

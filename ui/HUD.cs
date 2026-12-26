@@ -16,6 +16,9 @@ public partial class HUD : CanvasLayer
 
     private int lastDisplayedSeconds = -1;
 
+    /// How many round endings have been shown.
+    public int ResultUpdates { get; private set; }
+
     public override void _Ready()
     {
         base._Ready();
@@ -33,8 +36,12 @@ public partial class HUD : CanvasLayer
     // _Ready() (Godot runs children's _Ready() before their parent's).
     public void Bind(GameRunnerBase runner, Player player)
     {
-        gameRunner = runner;
-        gameRunner.GameEnded += OnGameEnded;
+        // Called every round with the same game but a new player.
+        if (gameRunner != runner)
+        {
+            gameRunner = runner;
+            gameRunner.GameEnded += OnGameEnded;
+        }
 
         if (player == null)
         {
@@ -79,15 +86,20 @@ public partial class HUD : CanvasLayer
 
     private void OnGameEnded(GameResult result, Player winner)
     {
-        resultLabel.Text = result switch
-        {
-            GameResult.Won => "You win!",
-            GameResult.TimedOut => "Time's up!",
-            GameResult.Died => "You died!",
-            _ => "",
-        };
+        ResultUpdates++;
+        resultLabel.Text = FormatResult(result);
         resultLabel.Visible = true;
     }
+
+    // Worded as the last round because the next one starts at once.
+    public static string FormatResult(GameResult result) => "Last round: " + result switch
+    {
+        GameResult.Won => "You win!",
+        GameResult.TimedOut => "Time's up!",
+        GameResult.Died => "You died!",
+        GameResult.Defended => "Defender held out",
+        _ => "",
+    };
 
     // No Godot engine calls here (plain System.Math), so this is unit-testable
     // without a running Godot runtime.

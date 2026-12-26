@@ -79,6 +79,7 @@ public partial class GameRunnerBase : Node3D, IResettable
             // potential baseline is only meaningful once the player stands at the spawn.
             player.Transform = GlobalTransform.AffineInverse() * spawn.GlobalTransform;
             AddChild(player);
+            ConfigurePlayer(spawn, player);
             spawn.AttachController();
             Players.Add(player);
         }
@@ -93,19 +94,24 @@ public partial class GameRunnerBase : Node3D, IResettable
         countdownTimer.Start();
     }
 
+    /// Called for each new player once it is in the tree and before it has a controller.
+    protected virtual void ConfigurePlayer(SpawnMarker spawn, Player player) { }
+
     protected void EndRound(GameResult result, Player winner)
     {
         if (Result != GameResult.InProgress) return;
         Result = result;
-        countdownTimer.Stop();
         foreach (Player player in Players)
         {
             player.OnGameEnded(result, winner);
         }
+        // After the players, whose final observation may include the time left, and before
+        // the signal, whose handler starts the next round.
+        countdownTimer.Stop();
         EmitSignal(SignalName.GameEnded, Variant.From(result), winner);
     }
 
-    private void OnCountdownTimeout()
+    protected virtual void OnCountdownTimeout()
     {
         EndRound(GameResult.TimedOut, null);
     }
@@ -118,4 +124,8 @@ public enum GameResult
     Won,
     TimedOut,
     Died,
+
+    /// The chase ran out of time. Unlike TimedOut this is a real ending: the defender wins,
+    /// and both sides can see the clock.
+    Defended,
 }

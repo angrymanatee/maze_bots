@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://maps/Chase.cs" id="1_chase"]
+[ext_resource type="PackedScene" uid="uid://fj5juqu6ns8n" path="res://terrain/Simple.tscn" id="2_simple"]
+[ext_resource type="PackedScene" uid="uid://l7xlm8wv7mh8" path="res://ui/Camera.tscn" id="3_camera"]
+[ext_resource type="PackedScene" uid="uid://bww8atp8dlr3m" path="res://terrain/components/Wall.tscn" id="4_wall"]
+[ext_resource type="PackedScene" path="res://game/ChaseGame.tscn" id="5_game"]
+[ext_resource type="PackedScene" uid="uid://cupmegf72o2ly" path="res://game/SpawnMarker.tscn" id="6_spawn"]
+[ext_resource type="PackedScene" uid="uid://csu5p2bxjpd0q" path="res://player/Player.tscn" id="7_player"]
+[ext_resource type="PackedScene" uid="uid://d0bn4n1qhcclw" path="res://game/Goal.tscn" id="8_goal"]
+
+[node name="Chase" type="Node3D"]
+script = ExtResource("1_chase")
+
+[node name="Simple" parent="." instance=ExtResource("2_simple")]
+
+[node name="Camera" parent="Simple" instance=ExtResource("3_camera")]
+
+[node name="Cover" type="Node3D" parent="Simple"]
+
+[node name="Middle" parent="Simple/Cover" instance=ExtResource("4_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, 0)
+Size = Vector3(3, 1.2, 1)
+
+[node name="GoalSide" parent="Simple/Cover" instance=ExtResource("4_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, -0.9, -4.5)
+Size = Vector3(2.5, 1.2, 1)
+
+[node name="StartSide" parent="Simple/Cover" instance=ExtResource("4_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, -0.9, 4.5)
+Size = Vector3(2.5, 1.2, 1)
+
+[node name="ChaseGame" parent="." instance=ExtResource("5_game")]
+
+[node name="RunnerSpawn" parent="ChaseGame" instance=ExtResource("6_spawn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8)
+PlayerScene = ExtResource("7_player")
+
+[node name="DefenderSpawn" parent="ChaseGame" instance=ExtResource("6_spawn")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -3)
+PlayerScene = ExtResource("7_player")
+Team = 3
+
+[node name="Goal" parent="ChaseGame" instance=ExtResource("8_goal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8)

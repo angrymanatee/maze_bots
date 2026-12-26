@@ -35,4 +35,11 @@ public class HUDTests
     {
         AssertThat(HUD.FormatTime(45.9f)).IsEqual("0:45");
     }
+
+    [TestCase]
+    public void FormatResult_SaysHowTheLastRoundEnded()
+    {
+        AssertThat(HUD.FormatResult(GameResult.Won)).IsEqual("Last round: You win!");
+        AssertThat(HUD.FormatResult(GameResult.Defended)).IsEqual("Last round: Defender held out");
+    }
 }
