@@ -14,6 +14,12 @@ public partial class GameRunnerBase : Node3D, IResettable
 
     public float TimeRemaining => (float)countdownTimer.TimeLeft;
 
+    /// Set by the map before every Reset(). Anything random during a round must derive from it.
+    public int EpisodeSeed { get; set; }
+
+    /// The map's areas and cover. Null until the map is ready.
+    public LayoutSpec Layout { get; set; }
+
     protected List<Player> Players { get; } = new();
 
     private Timer countdownTimer;

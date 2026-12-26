@@ -46,31 +46,89 @@ public static class LayoutSampler
         }
     }
 
-    /// Draws one layout. The draw order -- goal, spawn, yaw, trap -- is part of the
-    /// seed-to-layout contract: reordering it silently invalidates every layout recorded
-    /// under an older build.
+    /// True if `point` is at least `clearance` from every obstacle in the XZ plane.
+    public static bool IsClear(Vector3 point, Rect2[] obstacles, float clearance)
+    {
+        foreach (Rect2 obstacle in obstacles)
+        {
+            float gapX = Mathf.Max(obstacle.Position.X - point.X, point.X - obstacle.End.X);
+            float gapZ = Mathf.Max(obstacle.Position.Y - point.Z, point.Z - obstacle.End.Y);
+            bool inside = gapX < 0.0f && gapZ < 0.0f;
+            var gap = new Vector2(Mathf.Max(gapX, 0.0f), Mathf.Max(gapZ, 0.0f));
+            if (inside || gap.Length() < clearance)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// Where a killed defender comes back: clear of cover and at least the given distances
+    /// from the goal and the runner. If no draw manages that, returns the clear one that came
+    /// closest to it, since a round in progress can't be abandoned.
+    public static Vector3 SampleRespawn(
+        Random rng, LayoutSpec spec, Vector3 goal, Vector3 runner,
+        float minGoalDistance, float minRunnerDistance)
+    {
+        Vector3 best = spec.DefenderArea.GetCenter();
+        float bestMargin = float.NegativeInfinity;
+        for (int attempt = 0; attempt < spec.MaxSampleAttempts; attempt++)
+        {
+            Vector3 point = SampleInAabb(rng, spec.DefenderArea);
+            if (!IsClear(point, spec.Obstacles, spec.SpawnClearance))
+            {
+                continue;
+            }
+            float margin = Mathf.Min(
+                point.DistanceTo(goal) - minGoalDistance,
+                point.DistanceTo(runner) - minRunnerDistance);
+            if (margin >= 0.0f)
+            {
+                return point;
+            }
+            if (margin > bestMargin)
+            {
+                bestMargin = margin;
+                best = point;
+            }
+        }
+        return best;
+    }
+
+    private static Vector3 SampleUntil(
+        Random rng, Aabb area, int maxAttempts, Predicate<Vector3> accept, string failure)
+    {
+        for (int attempt = 0; attempt < maxAttempts; attempt++)
+        {
+            Vector3 point = SampleInAabb(rng, area);
+            if (accept(point))
+            {
+                return point;
+            }
+        }
+        throw new InvalidOperationException($"{failure} after {maxAttempts} attempts.");
+    }
+
+    /// Draws one layout. The draw order -- goal, spawn, yaw, trap, defender, defender yaw --
+    /// is part of the seed-to-layout contract: reordering it silently invalidates every
+    /// layout recorded under an older build.
     public static LayoutSample Sample(Random rng, LayoutSpec spec, LayoutSample sceneDefaults)
     {
         Vector3 goal = spec.RandomizeGoal
-            ? SampleInAabb(rng, spec.GoalArea)
+            ? SampleUntil(
+                rng, spec.GoalArea, spec.MaxSampleAttempts,
+                point => IsClear(point, spec.Obstacles, spec.GoalClearance),
+                "No goal clear of cover")
             : sceneDefaults.GoalPosition;
 
         Vector3 spawn = sceneDefaults.SpawnPosition;
         if (spec.RandomizeSpawnPosition)
         {
-            int attempt = 0;
-            do
-            {
-                if (++attempt > spec.MaxSampleAttempts)
-                {
-                    throw new InvalidOperationException(
-                        $"No spawn at least {spec.MinSpawnGoalDistance} from the goal after "
-                        + $"{spec.MaxSampleAttempts} attempts; SpawnArea is probably too small "
-                        + "for MinSpawnGoalDistance.");
-                }
-                spawn = SampleInAabb(rng, spec.SpawnArea);
-            }
-            while (spawn.DistanceTo(goal) < spec.MinSpawnGoalDistance);
+            spawn = SampleUntil(
+                rng, spec.SpawnArea, spec.MaxSampleAttempts,
+                point => point.DistanceTo(goal) >= spec.MinSpawnGoalDistance
+                    && IsClear(point, spec.Obstacles, spec.SpawnClearance),
+                $"No spawn clear of cover and at least {spec.MinSpawnGoalDistance} from the goal");
         }
 
         float yaw = spec.RandomizeSpawnFacing
@@ -91,12 +149,27 @@ public static class LayoutSampler
                 : SampleInAabb(rng, spec.TrapArea);
         }
 
+        Vector3? defender = sceneDefaults.DefenderPosition;
+        float defenderYaw = sceneDefaults.DefenderYaw;
+        if (spec.RandomizeDefender && sceneDefaults.DefenderPosition.HasValue)
+        {
+            defender = SampleUntil(
+                rng, spec.DefenderArea, spec.MaxSampleAttempts,
+                point => point.DistanceTo(spawn) >= spec.MinDefenderRunnerDistance
+                    && point.DistanceTo(goal) >= spec.MinDefenderGoalDistance
+                    && IsClear(point, spec.Obstacles, spec.SpawnClearance),
+                "No defender start clear of cover and far enough from the runner and goal");
+            defenderYaw = (float)(rng.NextDouble() * Mathf.Tau);
+        }
+
         return new LayoutSample
         {
             SpawnPosition = spawn,
             SpawnYaw = yaw,
             GoalPosition = goal,
             TrapPosition = trap,
+            DefenderPosition = defender,
+            DefenderYaw = defenderYaw,
         };
     }
 }

@@ -91,4 +91,21 @@ public class MapBaseTests
         AssertThat(player.GlobalPosition.X).IsEqualApprox(spawn.GlobalPosition.X, 1e-4f);
         AssertThat(player.GlobalPosition.Z).IsEqualApprox(spawn.GlobalPosition.Z, 1e-4f);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void EveryReset_GivesTheGameANewEpisodeSeed()
+    {
+        using var runner = ISceneRunner.Load("res://maps/GoStraight.tscn", true, false);
+        var map = (MapBase)runner.Scene();
+        var game = map.GetChildren().OfType<GameRunnerBase>().First();
+        int first = game.EpisodeSeed;
+        map.Reset();
+
+        // Even with randomization off, since respawn points are drawn from it.
+        AssertThat(first).IsEqual(LayoutSampler.DeriveSeed(0, 0));
+        AssertThat(game.EpisodeSeed).IsEqual(LayoutSampler.DeriveSeed(0, 1));
+        AssertThat(game.Layout.Obstacles.Length).IsEqual(0);
+    }
 }

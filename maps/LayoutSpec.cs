@@ -33,6 +33,18 @@ public record LayoutSpec
 
     public int MaxSampleAttempts { get; init; }
 
+    /// Cover as XZ rectangles. Read from the scene, not the config, so the two can't disagree.
+    public Rect2[] Obstacles { get; init; } = System.Array.Empty<Rect2>();
+
+    /// Minimum gap between a player's or the goal's centre and any obstacle.
+    public float SpawnClearance { get; init; }
+    public float GoalClearance { get; init; }
+
+    public bool RandomizeDefender { get; init; }
+    public Aabb DefenderArea { get; init; }
+    public float MinDefenderRunnerDistance { get; init; }
+    public float MinDefenderGoalDistance { get; init; }
+
     /// Overlays a config file onto scene-authored defaults. An absent key keeps the default
     /// rather than zeroing the field, so a partial config file is valid.
     public static LayoutSpec FromConfig(ConfigSource config, LayoutSpec defaults) => new()
@@ -53,5 +65,15 @@ public record LayoutSpec
         RandomizeTrap = config.GetBool(Section, "randomize_trap", defaults.RandomizeTrap),
         MaxSampleAttempts =
             config.GetInt(Section, "max_sample_attempts", defaults.MaxSampleAttempts),
+        Obstacles = defaults.Obstacles,
+        SpawnClearance = config.GetFloat(Section, "spawn_clearance", defaults.SpawnClearance),
+        GoalClearance = config.GetFloat(Section, "goal_clearance", defaults.GoalClearance),
+        RandomizeDefender =
+            config.GetBool(Section, "randomize_defender", defaults.RandomizeDefender),
+        DefenderArea = config.GetAabb(Section, "defender_area", defaults.DefenderArea),
+        MinDefenderRunnerDistance = config.GetFloat(
+            Section, "min_defender_runner_distance", defaults.MinDefenderRunnerDistance),
+        MinDefenderGoalDistance = config.GetFloat(
+            Section, "min_defender_goal_distance", defaults.MinDefenderGoalDistance),
     };
 }

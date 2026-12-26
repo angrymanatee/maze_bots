@@ -15,6 +15,12 @@ public partial class MapBase : Node3D, IResettable
     [Export] public float TrapHalfExtent = 1.0f;
     [Export] public float TrapOnPathProbability = 0.5f;
 
+    [Export] public Aabb DefenderArea = new(new Vector3(-4.5f, 0, -9.5f), new Vector3(9.0f, 0, 19.0f));
+    [Export] public float SpawnClearance = 0.5f;
+    [Export] public float GoalClearance = 0.75f;
+    [Export] public float MinDefenderRunnerDistance = 5.0f;
+    [Export] public float MinDefenderGoalDistance = 3.0f;
+
     private static readonly ConfigSource DefaultLayoutConfigSource =
         new("res://configs/layout_default.cfg", "--layout-config=");
 
@@ -28,6 +34,7 @@ public partial class MapBase : Node3D, IResettable
     private LayoutSpec spec;
     private LayoutSample sceneDefaults;
     private SpawnMarker spawnMarker;
+    private SpawnMarker defenderMarker;
     private Goal goal;
     private SpikeTrap trap;
     private int envSeed;
@@ -59,7 +66,8 @@ public partial class MapBase : Node3D, IResettable
 
         Game.GameEnded += GameEndedCallback;
 
-        spawnMarker = Game.GetChildren().OfType<SpawnMarker>().FirstOrDefault();
+        spawnMarker = FindSpawn(Team.A);
+        defenderMarker = FindSpawn(Team.B);
         goal = Game.GetChildren().OfType<Goal>().FirstOrDefault();
         trap = FindChildren("*", nameof(SpikeTrap), true, false).OfType<SpikeTrap>().FirstOrDefault();
 
@@ -69,6 +77,8 @@ public partial class MapBase : Node3D, IResettable
             SpawnYaw = spawnMarker?.GlobalRotation.Y ?? 0.0f,
             GoalPosition = goal?.GlobalPosition ?? Vector3.Zero,
             TrapPosition = trap?.GlobalPosition,
+            DefenderPosition = defenderMarker?.GlobalPosition,
+            DefenderYaw = defenderMarker?.GlobalRotation.Y ?? 0.0f,
         };
 
         RandomizeLayout = LayoutConfigSource.GetBool(LayoutSpec.Section, "enabled", RandomizeLayout);
@@ -85,7 +95,15 @@ public partial class MapBase : Node3D, IResettable
             RandomizeGoal = true,
             RandomizeTrap = true,
             MaxSampleAttempts = 100,
+            Obstacles = FindCover(),
+            SpawnClearance = SpawnClearance,
+            GoalClearance = GoalClearance,
+            RandomizeDefender = true,
+            DefenderArea = DefenderArea,
+            MinDefenderRunnerDistance = MinDefenderRunnerDistance,
+            MinDefenderGoalDistance = MinDefenderGoalDistance,
         });
+        Game.Layout = spec;
 
         ValidateLayoutConfigMatchesMap();
         envSeed = ReadEnvSeed();
@@ -97,7 +115,30 @@ public partial class MapBase : Node3D, IResettable
         {
             Reset();
         }
+        else
+        {
+            Game.EpisodeSeed = NextEpisodeSeed();
+        }
     }
+
+    private SpawnMarker FindSpawn(Team team) =>
+        Game.GetChildren().OfType<SpawnMarker>().FirstOrDefault(spawn => spawn.Team == team);
+
+    /// Walls under the terrain's `Cover` node. They must be axis-aligned.
+    private Rect2[] FindCover()
+    {
+        Node cover = Terrain.GetNodeOrNull("Cover");
+        return cover is null
+            ? Array.Empty<Rect2>()
+            : cover.GetChildren().OfType<Wall>().Select(wall => new Rect2(
+                wall.GlobalPosition.X - wall.Size.X / 2.0f,
+                wall.GlobalPosition.Z - wall.Size.Z / 2.0f,
+                wall.Size.X,
+                wall.Size.Z)).ToArray();
+    }
+
+    private int NextEpisodeSeed() =>
+        ReadLayoutSeed() ?? LayoutSampler.DeriveSeed(envSeed, episodeIndex++);
 
     /// A layout config names the map it was authored against. Loading one map's ranges
     /// against another's geometry would sample spawns inside walls, so this fails loudly at
@@ -137,10 +178,12 @@ public partial class MapBase : Node3D, IResettable
 
     public void Reset()
     {
+        int seed = NextEpisodeSeed();
         if (RandomizeLayout)
         {
-            ApplyLayout(episodeIndex++);
+            ApplyLayout(seed);
         }
+        Game.EpisodeSeed = seed;
         // Before Game.Reset(), which frees the old player: QueueFree() does not fire
         // BodyExited, so the trap would keep a disposed occupant.
         trap?.Reset();
@@ -148,9 +191,8 @@ public partial class MapBase : Node3D, IResettable
         Terrain.Reset();
     }
 
-    private void ApplyLayout(int episode)
+    private void ApplyLayout(int seed)
     {
-        int seed = ReadLayoutSeed() ?? LayoutSampler.DeriveSeed(envSeed, episode);
         LayoutSample sample = LayoutSampler.Sample(new Random(seed), spec, sceneDefaults);
 
         if (spawnMarker is not null)
@@ -161,6 +203,11 @@ public partial class MapBase : Node3D, IResettable
         if (goal is not null)
         {
             goal.GlobalPosition = sample.GoalPosition;
+        }
+        if (defenderMarker is not null && sample.DefenderPosition.HasValue)
+        {
+            defenderMarker.GlobalPosition = sample.DefenderPosition.Value;
+            defenderMarker.GlobalRotation = new Vector3(0.0f, sample.DefenderYaw, 0.0f);
         }
         if (trap is not null && sample.TrapPosition.HasValue)
         {
