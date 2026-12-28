@@ -277,6 +277,18 @@ public class ChaseGameTests
 
         AssertThat(defender.Health.CurrentHealth).IsEqual(10.0f);
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void PlayersLookDifferent()
+    {
+        using var chase = new ChaseWorld();
+        Color ColourOf(Player player) =>
+            ((StandardMaterial3D)player.GetNode<MeshInstance3D>("Body").GetActiveMaterial(0)).AlbedoColor;
+
+        AssertThat(ColourOf(chase.Game.Runner)).IsNotEqual(ColourOf(chase.Game.Defender));
+    }
 }
 
 public partial class TimeRecorder : ControllerBase

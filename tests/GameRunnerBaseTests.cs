@@ -158,10 +158,10 @@ public class GameRunnerBaseTests
         outgoing.GlobalPosition = spawn.GlobalPosition + new Vector3(0.2f, 0, 0);
 
         game.Reset();
+        var incoming = game.GetChildren().OfType<Player>().Last();
+        AssertThat(incoming.GetInstanceId()).IsNotEqual(outgoing.GetInstanceId());
         await world.Ticks(3);
 
-        var incoming = game.GetChildren().OfType<Player>().Last();
-        AssertThat(incoming).IsNotEqual(outgoing);
         AssertThat(incoming.GlobalPosition.X).IsEqualApprox(spawn.GlobalPosition.X, 1e-6f);
         AssertThat(incoming.GlobalPosition.Z).IsEqualApprox(spawn.GlobalPosition.Z, 1e-6f);
     }

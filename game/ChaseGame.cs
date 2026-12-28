@@ -14,6 +14,8 @@ public partial class ChaseGame : GameRunnerBase
     // can't be changed while it runs.
     internal static string[] UserArgsOverride;
 
+    private static readonly StandardMaterial3D DefenderMaterial = new() { AlbedoColor = Colors.Crimson };
+
     private Timer respawnTimer;
     private Goal goal;
     private int respawnCount;
@@ -118,6 +120,7 @@ public partial class ChaseGame : GameRunnerBase
         {
             Defender = player;
             player.Configure(Config.Defender);
+            player.GetNode<MeshInstance3D>("Body").MaterialOverride = DefenderMaterial;
         }
     }
 
