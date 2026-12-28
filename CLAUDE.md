@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MazeBots is a single-player 3D obstacle-course game built in Godot 4.7 with C#, designed as a
+MazeBots is a single-player 3D obstacle-course game built in Godot 4.8 with C#, designed as a
 reinforcement learning training environment. It's a sibling project to `battle_bots` (multi-unit
 arena combat) and adapts that project's Controller-Unit pattern — start reading at
 `player/Player.cs` and `player/controllers/ControllerBase.cs` to see how it works here. See
@@ -29,7 +29,9 @@ won't tell you:
 - Run headless: `godot-mono --headless --path . --quit-after <N>` (use the **Mono** build — plain
   `godot` has no C# loader and will error on every `.cs` script reference)
 - Open in editor: `godot-mono -e --path .`
-- Godot 4.7.1 (Mono build at `godot-mono`) and .NET 10.0.302 are installed locally.
+- Play the runner-vs-defender chase: `scripts/play_chase.sh [chaser|guard]`. Balance numbers are in
+  `configs/chase.cfg`.
+- Godot 4.8 (Mono build at `godot-mono`) and .NET 10.0.302 are installed locally.
 - Run tests: `dotnet test MazeBots.csproj` (or the `/run-tests` slash command). This runs only the
   plain C# unit tests, fast and without needing Godot. Tests that touch a `GodotObject`-derived type
   are tagged `[RequireGodotRuntime]` + `[TestCategory("Integration")]` and are excluded by default
