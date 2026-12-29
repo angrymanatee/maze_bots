@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace MazeBots;
 
-public partial class RLController : ControllerBase
+public partial class RLController : ControllerBase, IRoundBound
 {
     /// Runtime-only: prints one line per action pull and one per observation pull to the
     /// Godot console. Defaults false so headless training doesn't flood stdout.
@@ -25,6 +25,11 @@ public partial class RLController : ControllerBase
         rlAgentNode = GetNode("RLAgent");
         rlAgentNode.Call("init_bridge", Callable.From(GetObservationDict), Callable.From(PopReward), Callable.From(PopDone), Callable.From(GetInfo), CanAttack);
     }
+
+    /// Forgets the last action, which would otherwise play on into the new round until the next
+    /// decision and could spend a shot. Solo maps never call this.
+    public void BindRound(ChaseGame game, Player self, Player opponent) =>
+        rlAgentNode.Call("set_action", new Godot.Collections.Dictionary());
 
     public override void OnGameEnded(GameResult result, Player winner)
     {

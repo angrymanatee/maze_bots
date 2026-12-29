@@ -38,4 +38,20 @@ public class ControllerSelectionTests
             .IsInstanceOf<ArgumentException>()
             .StartsWithMessage($"--{role}={choice}: expected one of ");
     }
+
+    [TestCase("--runner")]
+    [TestCase("--defender")]
+    [TestCase("--chase-config")]
+    [TestCase("--chase-config=")]
+    public void RequireValues_RejectsAnArgumentWithoutOne(string argument)
+    {
+        AssertThrown(() => ControllerSelection.RequireValues(new[] { "--map=Chase", argument, "idle" }))
+            .IsInstanceOf<ArgumentException>();
+    }
+
+    [TestCase]
+    public void RequireValues_AcceptsCompleteArguments()
+    {
+        ControllerSelection.RequireValues(new[] { "--map=Chase", "--runner=idle", "--chase-config=res://a.cfg" });
+    }
 }

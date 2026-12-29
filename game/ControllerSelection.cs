@@ -29,6 +29,20 @@ public static class ControllerSelection
         ["idle"] = IdleScene,
     };
 
+    /// Throws ArgumentException for a chase argument with nothing after an `=`, such as
+    /// `--runner idle`, which would otherwise be ignored and play the default.
+    public static void RequireValues(IEnumerable<string> userArgs)
+    {
+        foreach (string argument in userArgs)
+        {
+            string name = argument.TrimEnd('=');
+            if (name is "--runner" or "--defender" or "--chase-config")
+            {
+                throw new ArgumentException($"{name} needs a value, as in {name}=<value>");
+            }
+        }
+    }
+
     /// Returns a controller scene path. With a Python client attached both roles default to
     /// RL; otherwise a person plays the runner against the chaser.
     public static string Resolve(IEnumerable<string> userArgs, string role, bool clientAttached)

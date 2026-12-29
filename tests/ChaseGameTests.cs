@@ -289,6 +289,44 @@ public class ChaseGameTests
 
         AssertThat(ColourOf(chase.Game.Runner)).IsNotEqual(ColourOf(chase.Game.Defender));
     }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void HUD_ShowsTheNewRunnersHealthAfterADeath()
+    {
+        using var chase = new ChaseWorld();
+
+        chase.Game.Runner.Hit(12.0f);
+
+        AssertThat(chase.Game.GetNode<Label>("HUD/Margin/VBox/HealthLabel").Text).IsEqual("Health: 10/10");
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public async Task OutgoingRunner_CannotShootIntoTheNextRound()
+    {
+        using var chase = new ChaseWorld();
+        var trigger = new StubController();
+        chase.Game.Runner.SetController(trigger);
+        bool ended = false;
+        // Runs after the reset, in the tick where the old runner would still act.
+        chase.Game.GameEnded += (_, _) =>
+        {
+            ended = true;
+            trigger.Next = new Command(action: Action.Ranged);
+        };
+
+        chase.Game.Runner.GlobalPosition = chase.Goal.GlobalPosition;
+        for (int tick = 0; tick < 10; tick++)
+        {
+            await chase.World.Ticks(1);
+            AssertThat(chase.World.Root.GetTree().GetNodesInGroup(Projectile.Group).Count).IsEqual(0);
+        }
+
+        AssertThat(ended).IsTrue();
+    }
 }
 
 public partial class TimeRecorder : ControllerBase

@@ -95,6 +95,16 @@ public partial class Player : CharacterBody3D, IDamageable
         Refill();
     }
 
+    /// Takes the player out of play for good, just before it is freed. QueueFree alone leaves
+    /// it in the world until the end of the frame, where it could still push a new player off
+    /// its spawn or fire a shot into the next round.
+    public void Retire()
+    {
+        SetPhysicsProcess(false);
+        CollisionLayer = 0;
+        meleeAttack.Cancel();
+    }
+
     private void Refill()
     {
         health.CurrentHealth = health.MaxHealth;

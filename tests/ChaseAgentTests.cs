@@ -154,6 +154,7 @@ public class ChaseAgentTests
             Defender = chase.Game.Config.Defender with { Attack = Action.Ranged, Ammo = 5 },
         };
         chase.Reset();
+        Act(Agent(chase, Defender), attack: 1);
         await chase.World.Ticks(2);
 
         AssertThat(chase.Game.Defender.RangedAttack.CurrentAmmo).IsEqual(4);
@@ -229,5 +230,25 @@ public class ChaseAgentTests
         float approaching = runner.PopReward();
         AssertThat(approaching).IsGreater(1.0f);
         AssertThat(defender.PopReward()).IsEqualApprox(-approaching, 1e-5f);
+    }
+
+    [TestCase]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public async Task Reset_ForgetsTheLastAction()
+    {
+        using var chase = new ChaseWorld("rl", "rl");
+        Act(Agent(chase, Runner), forward: 1.0f, attack: 1);
+        Act(Agent(chase, Defender), forward: 1.0f, attack: 1);
+
+        chase.Reset();
+        await chase.World.Ticks(3);
+
+        foreach (Player player in new[] { chase.Game.Runner, chase.Game.Defender })
+        {
+            AssertThat(player.CooldownFraction).IsEqual(0.0f);
+            AssertThat(player.AmmoFraction).IsEqual(1.0f);
+            AssertThat(new Vector2(player.Velocity.X, player.Velocity.Z).Length()).IsEqual(0.0f);
+        }
     }
 }

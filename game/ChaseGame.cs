@@ -44,6 +44,7 @@ public partial class ChaseGame : GameRunnerBase
         try
         {
             string[] args = UserArgsOverride ?? OS.GetCmdlineUserArgs();
+            ControllerSelection.RequireValues(args);
             bool clientAttached = RlSyncLaunch.PythonClientAttached(OS.GetCmdlineArgs());
             foreach (SpawnMarker spawn in spawns)
             {

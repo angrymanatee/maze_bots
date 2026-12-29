@@ -51,12 +51,12 @@ public partial class HUD : CanvasLayer
         health = player.Health;
         rangedAttack = player.RangedAttack;
 
-        health.HealthChanged += OnHealthChanged;
-        rangedAttack.AmmoChanged += OnAmmoChanged;
+        health.HealthChanged += (_, _) => ShowHealth();
+        rangedAttack.AmmoChanged += (_, _) => ShowAmmo();
 
         // Signals only fire on change, so read the current values directly once up front.
-        OnHealthChanged(health.CurrentHealth, health.MaxHealth);
-        OnAmmoChanged(rangedAttack.CurrentAmmo, rangedAttack.MaxAmmo);
+        ShowHealth();
+        ShowAmmo();
     }
 
     public override void _Process(double delta)
@@ -74,15 +74,12 @@ public partial class HUD : CanvasLayer
         timeLabel.Text = FormatTime(secondsRemaining);
     }
 
-    private void OnHealthChanged(float current, float max)
-    {
-        healthLabel.Text = $"Health: {Health.FormatHealthText(current, max)}";
-    }
+    // These read the bound player rather than the signal's values. The hit that kills a player
+    // starts the next round first and only then reaches the HUD, with the old player's health.
+    private void ShowHealth() =>
+        healthLabel.Text = $"Health: {Health.FormatHealthText(health.CurrentHealth, health.MaxHealth)}";
 
-    private void OnAmmoChanged(int current, int max)
-    {
-        ammoLabel.Text = $"Ammo: {current}/{max}";
-    }
+    private void ShowAmmo() => ammoLabel.Text = $"Ammo: {rangedAttack.CurrentAmmo}/{rangedAttack.MaxAmmo}";
 
     private void OnGameEnded(GameResult result, Player winner)
     {

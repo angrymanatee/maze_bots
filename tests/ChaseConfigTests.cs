@@ -1,5 +1,6 @@
 using System;
 using GdUnit4;
+using Godot;
 using static GdUnit4.Assertions;
 
 namespace MazeBots;
@@ -34,5 +35,27 @@ public class ChaseConfigTests
         AssertThrown(() => ChaseConfig.Load(source))
             .IsInstanceOf<InvalidOperationException>()
             .HasMessage("res://configs/layout_default.cfg has no [runner] health");
+    }
+
+    // Godot's timers ignore a zero wait and keep their previous one, so 0 would play as 1 s.
+    [TestCase("respawn", "seconds")]
+    [TestCase("round", "seconds")]
+    [TestCase("runner", "health")]
+    [TestCase("runner", "speed")]
+    [TestCase("defender", "cooldown")]
+    [RequireGodotRuntime]
+    [TestCategory("Integration")]
+    public void ZeroOrLess_Throws(string section, string key)
+    {
+        const string path = "user://chase_config_test.cfg";
+        var file = new ConfigFile();
+        file.Load("res://configs/chase.cfg");
+        file.SetValue(section, key, 0.0f);
+        file.Save(path);
+
+        AssertThrown(() => ChaseConfig.Load(new ConfigSource(path, "--unused=")))
+            .IsInstanceOf<InvalidOperationException>()
+            .HasMessage($"{path}: [{section}] {key} must be more than 0");
+        DirAccess.RemoveAbsolute(path);
     }
 }
