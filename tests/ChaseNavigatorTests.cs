@@ -96,4 +96,42 @@ public class ChaseNavigatorTests
             AssertThat(Walk(hugging, elsewhere, gap).DistanceTo(elsewhere)).IsLessEqual(ArrivalDistance);
         }
     }
+
+    // Positions where physics left a defender within rounding error of a path corner, and
+    // where it then stood for the rest of the round.
+    [TestCase(-1.8599997f, -0.86000013f, -3.006012f, 9.215895f)]
+    [TestCase(0.89f, 3.6400003f, 2.8612719f, 0.95127773f)]
+    [TestCase(0.88999975f, 3.6399994f, 0.20691872f, 8.945442f)]
+    public void StandingOnACorner_MovesOnToTheNextWaypoint(float x, float z, float targetX, float targetZ)
+    {
+        var position = new Vector2(x, z);
+        AssertThat(Next(position, new Vector2(targetX, targetZ)).DistanceTo(position)).IsGreater(0.1f);
+    }
+
+    [TestCase]
+    public void NearAnyCorner_AlwaysMakesProgress()
+    {
+        var rng = new Random(1);
+        foreach (Rect2 block in Cover)
+        {
+            Rect2 outer = block.Grow(Clearance + 0.01f);
+            foreach (Vector2 corner in new[]
+            {
+                outer.Position, outer.End,
+                new Vector2(outer.Position.X, outer.End.Y), new Vector2(outer.End.X, outer.Position.Y),
+            })
+            {
+                for (int draw = 0; draw < 200; draw++)
+                {
+                    float error = Mathf.Pow(10.0f, -(float)rng.NextDouble() * 5.0f - 2.0f);
+                    Vector2 position = corner + Vector2.FromAngle((float)rng.NextDouble() * Mathf.Tau) * error;
+                    var target = new Vector2((float)rng.NextDouble() * 9 - 4.5f, (float)rng.NextDouble() * 19 - 9.5f);
+                    if (IsClear(target, 0.5f) && target.DistanceTo(position) > 1.0f)
+                    {
+                        AssertThat(Walk(position, target).DistanceTo(target)).IsLessEqual(ArrivalDistance);
+                    }
+                }
+            }
+        }
+    }
 }

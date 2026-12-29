@@ -55,7 +55,14 @@ public static class ChaseNavigator
             }
         }
         // Without a route the index stays 0, the target: head straight for it.
-        return points[towardTarget[startIndex]];
+        int next = towardTarget[startIndex];
+        // Rounding can leave a corner just reached as the next stop, which would mean standing
+        // there for good.
+        while (next != targetIndex && points[next].DistanceTo(start) < CornerMargin)
+        {
+            next = towardTarget[next];
+        }
+        return points[next];
     }
 
     private static Vector2 MoveToEdge(Vector2 point, Rect2[] blocks)
