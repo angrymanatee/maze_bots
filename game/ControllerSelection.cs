@@ -34,8 +34,16 @@ public static class ControllerSelection
     private static readonly Dictionary<string, string> HeroScenes = new()
     {
         ["manual"] = "res://player/controllers/ManualController.tscn",
+        ["scripted"] = "res://crypt/CryptHeroController.tscn",
         ["idle"] = IdleScene,
     };
+
+    /// The scene for a hero named in a batch job, which can't be a person. Throws
+    /// ArgumentException for any other name.
+    public static string HeroScene(string bot) =>
+        bot is not null and not "manual" && HeroScenes.TryGetValue(bot, out string scene)
+            ? scene
+            : throw new ArgumentException($"no bot is called \"{bot}\"");
 
     /// Throws ArgumentException for a argument with nothing after an `=`, such as
     /// `--runner idle`, which would otherwise be ignored and play the default.
@@ -44,7 +52,8 @@ public static class ControllerSelection
         foreach (string argument in userArgs)
         {
             string name = argument.TrimEnd('=');
-            if (name is "--runner" or "--defender" or "--chase-config" or "--hero" or "--crypt-config")
+            if (name is "--runner" or "--defender" or "--chase-config" or "--hero" or "--crypt-config"
+                or "--crypt-jobs" or "--crypt-results")
             {
                 throw new ArgumentException($"{name} needs a value, as in {name}=<value>");
             }

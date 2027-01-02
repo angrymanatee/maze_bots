@@ -383,3 +383,7 @@ attack_ranged={
 
 rendering_device/driver.windows="d3d12"
 textures/vram_compression/import_etc2_astc=true
+
+[threading]
+
+worker_pool/max_threads=1

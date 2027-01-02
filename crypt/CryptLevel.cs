@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -36,6 +37,30 @@ public record CryptLevel(
     /// changes only on stepping onto another room's floor, so a doorway can't flicker.
     public int RoomAt(Vector2 position, int previous) =>
         Rooms.FirstOrDefault(room => room.Floor.HasPoint(position))?.Index ?? previous;
+
+    /// The door to take from room `from` for the shortest way to room `to`, which must differ.
+    public CryptDoor NextDoor(int from, int to)
+    {
+        // Outward from the destination, so the first door found into `from` is the one to take.
+        var seen = new HashSet<int> { to };
+        var queue = new Queue<int>(seen);
+        while (queue.TryDequeue(out int room))
+        {
+            foreach (CryptDoor door in DoorsOf(room))
+            {
+                int next = door.RoomA == room ? door.RoomB : door.RoomA;
+                if (next == from)
+                {
+                    return door;
+                }
+                if (seen.Add(next))
+                {
+                    queue.Enqueue(next);
+                }
+            }
+        }
+        throw new ArgumentException($"No way from room {from} to room {to}");
+    }
 
     public IEnumerable<CryptDoor> DoorsOf(int room) => Doors.Where(door => door.Joins(room));
 }

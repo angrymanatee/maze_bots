@@ -66,3 +66,18 @@ snake_case-to-PascalCase normalization for C#, so the connection silently never 
 entirely; the regression test in `GoalTests.cs` instantiates `Goal.tscn` itself and emits
 `body_entered` to exercise the actual wiring. Fixed by correcting the connection's `method=` to
 `OnBodyEntered`.
+
+## The same Crypt run gave different results each time (three separate causes)
+
+Playing 120 seeded runs twice gave a handful of different outcomes. All three parts below are
+needed, and removing any one brings mismatches back.
+
+1. **A counter that outlived the run.** Controllers persist while players are recreated, and the
+   scripted hero strafed by its total decision count. It now counts from the start of each run.
+2. **Physics threads.** With several enemies in contact, Jolt's worker threads finish in a varying
+   order, so the same process launched twice could differ. `project.godot` sets
+   `threading/worker_pool/max_threads=1`. That also made batches faster, since each process had been
+   competing with the others for every core. Chase results are identical with and without it.
+3. **Physics history.** Contacts are also resolved in an order that depends on what the world
+   simulated earlier, so a run differed by what was played before it. `Crypt` gives every batch run
+   a new `World3D`.

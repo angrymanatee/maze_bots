@@ -34,6 +34,8 @@ public partial class CryptGame : GameRunnerBase
     /// Null only while the game is quitting because its settings were invalid.
     public CryptConfig Config { get; private set; }
 
+    public string ConfigPath { get; private set; }
+
     /// Null until the map begins the first run.
     public CryptLevel Level { get; private set; }
 
@@ -45,6 +47,9 @@ public partial class CryptGame : GameRunnerBase
     public int HeroRoom { get; private set; }
 
     public bool ExitOpen { get; private set; }
+
+    /// Measurements of the current run.
+    public CryptRunStats Stats { get; private set; }
 
     public IEnumerable<Player> Enemies => enemies.Select(enemy => enemy.Player);
 
@@ -59,7 +64,9 @@ public partial class CryptGame : GameRunnerBase
             ControllerSelection.RequireValues(args);
             spawn.ControllerScene = GD.Load<PackedScene>(
                 ControllerSelection.Resolve(args, ControllerSelection.Hero, clientAttached: false));
-            Config = CryptConfig.Load(new ConfigSource("res://configs/crypt.cfg", "--crypt-config="));
+            var source = new ConfigSource("res://configs/crypt.cfg", "--crypt-config=");
+            Config = CryptConfig.Load(source);
+            ConfigPath = source.ResolvedPath;
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException)
         {
@@ -77,6 +84,28 @@ public partial class CryptGame : GameRunnerBase
         }
         base._Ready();
         GetNode<HUD>("HUD").HideAmmo();
+    }
+
+    /// Pickups still on the floor of a room.
+    public IEnumerable<Vector2> HealingIn(int room) => healing
+        .Select(pickup => pickup.Position)
+        .Where(Level.Rooms[room].Floor.HasPoint);
+
+    /// Changes who plays the hero, from the next Begin.
+    public void UseHero(string controllerScene) =>
+        HeroSpawn.UseController(GD.Load<PackedScene>(controllerScene));
+
+    /// Takes everyone and everything that moves out of the world at once, rather than at the end
+    /// of the frame. For a map about to swap in a new physics world: call Begin next.
+    public void LeaveWorld()
+    {
+        IEnumerable<Node> movers = GetTree().GetNodesInGroup(Projectile.Group).Concat(Enemies);
+        foreach (Node mover in (Hero is null ? movers : movers.Append(Hero)).ToArray())
+        {
+            mover.GetParent()?.RemoveChild(mover);
+            mover.QueueFree();
+        }
+        enemies.Clear();
     }
 
     /// Starts a run. The map must already have built the level's walls and cover.
@@ -106,6 +135,11 @@ public partial class CryptGame : GameRunnerBase
         base.Reset();
         Hero.Died += OnHeroDied;
         HeroRoom = CryptLevel.StartRoom;
+        Stats = new CryptRunStats(
+            Level.Rooms.Length, Config.Hero.Health, 1.0f / Engine.PhysicsTicksPerSecond);
+        // Bound to this run's own objects, in case the old hero still has a hit coming.
+        CryptRunStats stats = Stats;
+        Hero.Health.HealthChanged += (current, _) => stats.HealthChanged(HeroRoom, current);
 
         foreach (EnemyPlacement start in placement.Enemies)
         {
@@ -118,6 +152,10 @@ public partial class CryptGame : GameRunnerBase
         ExitOpen = false;
         exitMesh = AddMarker(
             new TorusMesh { InnerRadius = 0.5f, OuterRadius = 0.7f }, ExitLockedMaterial, Level.Exit);
+        if (HeroSpawn.Controller is CryptHeroController scripted)
+        {
+            scripted.Enter(this);
+        }
     }
 
     public override void _PhysicsProcess(double delta)
@@ -133,6 +171,7 @@ public partial class CryptGame : GameRunnerBase
             HeroRoom = room;
             WakeOnlyHeroRoom();
         }
+        Stats.Tick(HeroRoom);
         TakeHealing(position);
         if (ExitOpen && position.DistanceTo(Level.Exit) <= ReachDistance)
         {
@@ -166,6 +205,12 @@ public partial class CryptGame : GameRunnerBase
         controller.SetPhysicsProcess(false);
         controller.Enter(Level.Rooms[start.Room], enemy, Hero);
         enemy.Asleep = true;
+
+        CryptRunStats stats = Stats;
+        enemy.Died += _ => stats.Rooms[start.Room].Kills++;
+        // An attack reports a hit just after landing it, so after any death it caused.
+        enemy.MeleeAttack.Reward += (_, _) => stats.LastAttacker = start.Kind;
+        enemy.RangedAttack.Reward += (_, _) => stats.LastAttacker = start.Kind;
         if (start.Kind == EnemyKind.Elite)
         {
             enemy.Died += OnEliteDied;
@@ -200,6 +245,7 @@ public partial class CryptGame : GameRunnerBase
         if (index >= 0)
         {
             Hero.Heal(Config.HealAmount);
+            Stats.Rooms[HeroRoom].HealingUsed++;
             healing[index].Mesh.QueueFree();
             healing.RemoveAt(index);
         }

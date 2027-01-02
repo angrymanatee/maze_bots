@@ -1,4 +1,3 @@
-using System.Linq;
 using Godot;
 
 namespace MazeBots;
@@ -10,10 +9,6 @@ public partial class CryptEnemyController : ScriptedController
     // Two distances so a shooter doesn't dither when the hero hovers at one of them.
     private const float TooClose = 3.0f;
     private const float TooFar = 7.0f;
-
-    /// A shot's 0.15 m radius plus a margin. Sight is a thin line, so without this a shooter
-    /// will fire into the edge of a block for as long as the hero stands behind it.
-    private const float ShotClearance = 0.2f;
     private static readonly float AimTolerance = Mathf.DegToRad(4.0f);
 
     private CryptRoom room;
@@ -44,9 +39,4 @@ public partial class CryptEnemyController : ScriptedController
         bool aimed = Mathf.Abs(HeadingError(offset)) <= AimTolerance;
         return new Command(direction, aimed ? Action.Ranged : Action.None, TurnToward(offset));
     }
-
-    private bool ShotIsClear() => !ChaseNavigator.IsBlocked(
-        new Vector2(Self.GlobalPosition.X, Self.GlobalPosition.Z),
-        new Vector2(Target.GlobalPosition.X, Target.GlobalPosition.Z),
-        Obstacles.Select(block => block.Grow(ShotClearance)).ToArray());
 }
