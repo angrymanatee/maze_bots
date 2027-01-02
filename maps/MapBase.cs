@@ -160,7 +160,7 @@ public partial class MapBase : Node3D, IResettable
 
     /// --layout-seed pins every episode to one layout, for debugging and deterministic
     /// playback; otherwise the per-episode seed is derived from --env_seed.
-    private static int ReadEnvSeed()
+    internal static int ReadEnvSeed()
     {
         string value = OS.GetCmdlineArgs()
             .FirstOrDefault(arg => arg.StartsWith(EnvSeedPrefix))
@@ -168,7 +168,7 @@ public partial class MapBase : Node3D, IResettable
         return int.TryParse(value, out int parsed) ? parsed : 0;
     }
 
-    private static int? ReadLayoutSeed()
+    internal static int? ReadLayoutSeed()
     {
         string value = OS.GetCmdlineUserArgs()
             .FirstOrDefault(arg => arg.StartsWith(LayoutSeedPrefix))

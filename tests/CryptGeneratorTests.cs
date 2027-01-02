@@ -242,6 +242,19 @@ public class CryptGeneratorTests
     }
 
     [TestCase]
+    public void RoomAt_ChangesOnlyOnAnotherRoomsFloor()
+    {
+        CryptLevel level = CryptWorld.Generate(CryptWorld.Knobs, 1);
+        CryptDoor door = level.Doors[0];
+        Vector2 inA = level.Rooms[door.RoomA].Floor.GetCenter(), inB = level.Rooms[door.RoomB].Floor.GetCenter();
+
+        AssertThat(level.RoomAt(inB, previous: door.RoomA)).IsEqual(door.RoomB);
+        AssertThat(level.RoomAt(door.Position, previous: door.RoomA)).IsEqual(door.RoomA);
+        AssertThat(level.RoomAt(door.Position, previous: door.RoomB)).IsEqual(door.RoomB);
+        AssertThat(level.RoomAt(inA, previous: door.RoomB)).IsEqual(door.RoomA);
+    }
+
+    [TestCase]
     public void KnobOutOfRange_ThrowsNamingIt()
     {
         AssertThrown(() => CryptWorld.Generate(CryptWorld.Knobs with { Rooms = 11 }, 0))

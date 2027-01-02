@@ -34,6 +34,8 @@ public static class CryptGenerator
         Items,
         /// Used by CryptPlacement, which mixes in the run seed.
         Placement,
+        /// Used by the map when it makes up the knobs itself.
+        Knobs,
     }
 
     /// Throws ArgumentException if a knob is out of range.

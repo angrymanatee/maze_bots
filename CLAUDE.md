@@ -31,6 +31,8 @@ won't tell you:
 - Open in editor: `godot-mono -e --path .`
 - Play the runner-vs-defender chase: `scripts/play_chase.sh [chaser|guard]`. Balance numbers are in
   `configs/chase.cfg`.
+- Play generated Crypt levels: `scripts/play_crypt.sh [level-seed]`. Balance numbers and generator
+  limits are in `configs/crypt.cfg`.
 - Godot 4.8 (Mono build at `godot-mono`) and .NET 10.0.302 are installed locally.
 - Run tests: `dotnet test MazeBots.csproj` (or the `/run-tests` slash command). This runs only the
   plain C# unit tests, fast and without needing Godot. Tests that touch a `GodotObject`-derived type

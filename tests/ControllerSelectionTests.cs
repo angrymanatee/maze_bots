@@ -13,6 +13,7 @@ public class ControllerSelectionTests
     [TestCase("runner", true, Folder + "RunnerRLController.tscn")]
     [TestCase("defender", false, Folder + "ChaserController.tscn")]
     [TestCase("defender", true, Folder + "DefenderRLController.tscn")]
+    [TestCase("hero", false, Folder + "ManualController.tscn")]
     public void Resolve_DefaultsDependOnWhoLaunchedTheGame(string role, bool clientAttached, string expected)
     {
         AssertThat(ControllerSelection.Resolve(Array.Empty<string>(), role, clientAttached)).IsEqual(expected);
@@ -43,6 +44,8 @@ public class ControllerSelectionTests
     [TestCase("--defender")]
     [TestCase("--chase-config")]
     [TestCase("--chase-config=")]
+    [TestCase("--hero")]
+    [TestCase("--crypt-config=")]
     public void RequireValues_RejectsAnArgumentWithoutOne(string argument)
     {
         AssertThrown(() => ControllerSelection.RequireValues(new[] { "--map=Chase", argument, "idle" }))

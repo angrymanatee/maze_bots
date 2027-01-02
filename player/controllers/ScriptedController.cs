@@ -2,9 +2,9 @@ using Godot;
 
 namespace MazeBots;
 
-/// A hand-written defender. It picks a command every 8 physics ticks and holds it in between,
+/// A hand-written fighter with one target. It picks a command every 8 physics ticks and holds it in between,
 /// so it reacts no faster than a trained policy.
-public abstract partial class ScriptedController : ControllerBase, IRoundBound
+public abstract partial class ScriptedController : ControllerBase
 {
     private const int TicksPerDecision = 8;
 
@@ -16,17 +16,20 @@ public abstract partial class ScriptedController : ControllerBase, IRoundBound
     private int ticksUntilDecision;
     private Command held;
 
-    protected ChaseGame Game { get; private set; }
     protected Player Self { get; private set; }
+    protected Player Target { get; private set; }
+
+    /// Cover to walk around, as XZ rectangles.
+    protected abstract Rect2[] Obstacles { get; }
 
     private float SecondsPerDecision => TicksPerDecision * (float)GetPhysicsProcessDeltaTime();
 
     public int Decisions { get; private set; }
 
-    public void BindRound(ChaseGame game, Player self, Player opponent)
+    protected void Bind(Player self, Player target)
     {
-        Game = game;
         Self = self;
+        Target = target;
         ticksUntilDecision = 0;
     }
 
@@ -44,15 +47,15 @@ public abstract partial class ScriptedController : ControllerBase, IRoundBound
 
     protected abstract Command Decide();
 
-    /// Runs the runner down: around cover until close, then straight at them, swinging
+    /// Runs the target down: around cover until close, then straight at them, swinging
     /// whenever they are in reach.
-    protected Command ChaseRunner()
+    protected Command ChaseTarget()
     {
-        Vector3 offset = Game.Runner.GlobalPosition - Self.GlobalPosition;
-        bool canSee = CanSee(Game.Runner);
+        Vector3 offset = Target.GlobalPosition - Self.GlobalPosition;
+        bool canSee = CanSeeTarget();
         if (!canSee || offset.Length() > AttackRange)
         {
-            return MoveTo(Game.Runner.GlobalPosition, canSee ? offset : null);
+            return MoveTo(Target.GlobalPosition, canSee ? offset : null);
         }
         bool facing = Mathf.Abs(HeadingError(offset)) <= AttackHalfAngle;
         return new Command(offset.Normalized(), facing ? Action.Melee : Action.None, TurnToward(offset));
@@ -65,7 +68,7 @@ public abstract partial class ScriptedController : ControllerBase, IRoundBound
         Vector2 waypoint = ChaseNavigator.NextWaypoint(
             new Vector2(position.X, position.Z),
             new Vector2(destination.X, destination.Z),
-            Game.Layout.Obstacles,
+            Obstacles,
             Clearance);
         var travel = new Vector3(waypoint.X - position.X, 0.0f, waypoint.Y - position.Z);
         // Slows down only for a waypoint it would otherwise overshoot before deciding again.
@@ -73,21 +76,21 @@ public abstract partial class ScriptedController : ControllerBase, IRoundBound
         return new Command((travel / reach).LimitLength(1.0f), Action.None, TurnToward(lookAlong ?? travel));
     }
 
-    private bool CanSee(Player player)
+    protected bool CanSeeTarget()
     {
         float height = Self.MeleeAttack.GlobalPosition.Y;
-        return !Hits.WallBetween(this, AtHeight(Self, height), AtHeight(player, height));
+        return !Hits.WallBetween(this, AtHeight(Self, height), AtHeight(Target, height));
     }
 
     private static Vector3 AtHeight(Node3D node, float height) =>
         new(node.GlobalPosition.X, height, node.GlobalPosition.Z);
 
-    private float HeadingError(Vector3 direction) =>
+    protected float HeadingError(Vector3 direction) =>
         Mathf.Wrap(Heading(direction) - Self.GlobalRotation.Y, -Mathf.Pi, Mathf.Pi);
 
     private static float Heading(Vector3 direction) => Mathf.Atan2(-direction.X, -direction.Z);
 
-    private float TurnToward(Vector3 direction)
+    protected float TurnToward(Vector3 direction)
     {
         if (direction.IsZeroApprox())
         {

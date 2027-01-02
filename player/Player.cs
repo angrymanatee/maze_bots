@@ -25,6 +25,7 @@ public partial class Player : CharacterBody3D, IDamageable
     private Health health;
     private BasicMeleeAttack meleeAttack;
     private BasicRangedAttack rangedAttack;
+    private bool asleep;
     private uint livingLayer;
     private uint livingMask;
 
@@ -39,6 +40,23 @@ public partial class Player : CharacterBody3D, IDamageable
     /// False between dying and Revive. A dead player stays in the tree, because its RL agent
     /// has to exist for the life of the process, but nothing can see, touch or move it.
     public bool Alive { get; private set; } = true;
+
+    /// While asleep a player stands still, doesn't act and can't be hurt, and costs no physics
+    /// time. Waking resumes where it left off.
+    public bool Asleep
+    {
+        get => asleep;
+        set
+        {
+            asleep = value;
+            SetPhysicsProcess(!value);
+            if (value)
+            {
+                Velocity = Vector3.Zero;
+                meleeAttack.Cancel();
+            }
+        }
+    }
 
     public float HealthFraction =>
         health.MaxHealth > 0.0f ? Mathf.Clamp(health.CurrentHealth / health.MaxHealth, 0.0f, 1.0f) : 0.0f;
@@ -105,6 +123,10 @@ public partial class Player : CharacterBody3D, IDamageable
         meleeAttack.Cancel();
     }
 
+    /// Restores up to `amount` health, never past the maximum.
+    public void Heal(float amount) =>
+        health.CurrentHealth = Mathf.Min(health.CurrentHealth + amount, health.MaxHealth);
+
     private void Refill()
     {
         health.CurrentHealth = health.MaxHealth;
@@ -168,7 +190,7 @@ public partial class Player : CharacterBody3D, IDamageable
 
     public bool Hit(float amount)
     {
-        if (!Alive)
+        if (!Alive || Asleep)
         {
             return false;
         }
