@@ -65,6 +65,16 @@ public class ConfigSource
 
     public float RequireFloat(string section, string key) => Require(section, key).AsSingle();
 
+    /// For values that can't be zero. Godot's timers, for one, ignore a zero wait and keep
+    /// their previous one.
+    public float RequirePositive(string section, string key)
+    {
+        float value = RequireFloat(section, key);
+        return value > 0.0f
+            ? value
+            : throw new InvalidOperationException($"{ResolvedPath}: [{section}] {key} must be more than 0");
+    }
+
     public string RequireString(string section, string key) => Require(section, key).AsString();
 
     private Variant Require(string section, string key)

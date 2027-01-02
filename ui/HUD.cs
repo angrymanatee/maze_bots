@@ -29,6 +29,9 @@ public partial class HUD : CanvasLayer
         resultLabel = GetNode<Label>("Margin/VBox/ResultLabel");
     }
 
+    /// For games whose hero never runs out.
+    public void HideAmmo() => ammoLabel.Visible = false;
+
     // Called by GameRunnerBase._Ready() once its Player(s) are spawned. GameRunnerBase
     // owns discovering/spawning Player, so it pushes the reference in rather than HUD
     // searching for it -- and it has to be pushed rather than read in HUD's own _Ready(),

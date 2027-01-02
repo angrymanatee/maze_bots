@@ -84,7 +84,8 @@ public static class ChaseNavigator
         return point;
     }
 
-    private static bool IsBlocked(Vector2 from, Vector2 to, Rect2[] blocks) =>
+    /// True if the straight line between two points passes through any block.
+    public static bool IsBlocked(Vector2 from, Vector2 to, Rect2[] blocks) =>
         blocks.Any(block => CrossesInterior(from, to, block.Grow(-EdgeTolerance)));
 
     /// Clips the segment against the block's two slabs; it crosses if any length is left.

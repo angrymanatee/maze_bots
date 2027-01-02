@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://maps/Crypt.cs" id="1_crypt"]
+[ext_resource type="PackedScene" uid="uid://l7xlm8wv7mh8" path="res://ui/Camera.tscn" id="2_camera"]
+[ext_resource type="PackedScene" path="res://crypt/CryptGame.tscn" id="3_game"]
+
+[sub_resource type="WorldBoundaryShape3D" id="FloorShape"]
+
+[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
+albedo_color = Color(0.35, 0.35, 0.38, 1)
+
+[sub_resource type="PlaneMesh" id="FloorMesh"]
+material = SubResource("FloorMaterial")
+size = Vector2(300, 300)
+
+[node name="Crypt" type="Node3D"]
+script = ExtResource("1_crypt")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-4.371139e-08, -0.9659258, 0.25881907, 0, 0.25881907, 0.9659258, -1, 4.222196e-08, -1.1313341e-08, 0, 10, 0)
+
+[node name="Floor" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("FloorShape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("FloorMesh")
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="Camera" parent="." instance=ExtResource("2_camera")]
+
+[node name="CryptGame" parent="." instance=ExtResource("3_game")]

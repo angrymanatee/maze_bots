@@ -134,4 +134,14 @@ public class ChaseNavigatorTests
             }
         }
     }
+
+    [TestCase]
+    public void IsBlocked_OnlyWhenTheLineEntersABlock()
+    {
+        var blocks = new Rect2[] { new(-1.0f, -1.0f, 2.0f, 2.0f) };
+
+        AssertThat(ChaseNavigator.IsBlocked(new Vector2(-3, 0), new Vector2(3, 0), blocks)).IsTrue();
+        AssertThat(ChaseNavigator.IsBlocked(new Vector2(-3, 1.1f), new Vector2(3, 1.1f), blocks)).IsFalse();
+        AssertThat(ChaseNavigator.IsBlocked(new Vector2(-3, 0), new Vector2(-2, 0), blocks)).IsFalse();
+    }
 }

@@ -32,5 +32,10 @@ public record CryptLevel(
     /// The hero always starts in this room, which holds no enemies.
     public const int StartRoom = 0;
 
+    /// The room a hero at `position` counts as being in, given the one it was in before. It
+    /// changes only on stepping onto another room's floor, so a doorway can't flicker.
+    public int RoomAt(Vector2 position, int previous) =>
+        Rooms.FirstOrDefault(room => room.Floor.HasPoint(position))?.Index ?? previous;
+
     public IEnumerable<CryptDoor> DoorsOf(int room) => Doors.Where(door => door.Joins(room));
 }
