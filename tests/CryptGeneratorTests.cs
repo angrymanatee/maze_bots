@@ -255,6 +255,23 @@ public class CryptGeneratorTests
     }
 
     [TestCase]
+    public void NextDoor_IsAlwaysOneRoomCloser()
+    {
+        foreach (CryptLevel level in CryptWorld.VariedLevels(50))
+        {
+            // Depth is the distance from the start room, so walk from everywhere to there.
+            foreach (CryptRoom room in level.Rooms.Skip(1))
+            {
+                CryptDoor door = level.NextDoor(room.Index, CryptLevel.StartRoom);
+                int next = door.RoomA == room.Index ? door.RoomB : door.RoomA;
+
+                AssertThat(door.Joins(room.Index)).IsTrue();
+                AssertThat(level.Rooms[next].Depth).IsEqual(room.Depth - 1);
+            }
+        }
+    }
+
+    [TestCase]
     public void KnobOutOfRange_ThrowsNamingIt()
     {
         AssertThrown(() => CryptWorld.Generate(CryptWorld.Knobs with { Rooms = 11 }, 0))

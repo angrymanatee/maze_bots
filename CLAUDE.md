@@ -33,6 +33,9 @@ won't tell you:
   `configs/chase.cfg`.
 - Play generated Crypt levels: `scripts/play_crypt.sh [level-seed]`. Balance numbers and generator
   limits are in `configs/crypt.cfg`.
+- Play a batch of Crypt levels headless: `-- --map=Crypt --crypt-jobs=<path> --crypt-results=<path>`,
+  normally launched by `rl_godot/crypt_batch.py` in ml_projects. `crypt/CryptJob.cs` and
+  `crypt/CryptBatch.cs` define the two file formats, and that client has to match them.
 - Godot 4.8 (Mono build at `godot-mono`) and .NET 10.0.302 are installed locally.
 - Run tests: `dotnet test MazeBots.csproj` (or the `/run-tests` slash command). This runs only the
   plain C# unit tests, fast and without needing Godot. Tests that touch a `GodotObject`-derived type

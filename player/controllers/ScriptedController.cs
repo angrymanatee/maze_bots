@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace MazeBots;
@@ -10,6 +11,9 @@ public abstract partial class ScriptedController : ControllerBase
 
     /// A player's 0.25 m radius plus a margin.
     private const float Clearance = 0.35f;
+
+    /// A shot's 0.15 m radius plus a margin.
+    private const float ShotClearance = 0.2f;
     private const float AttackRange = 1.4f;
     private static readonly float AttackHalfAngle = Mathf.DegToRad(30.0f);
 
@@ -81,6 +85,13 @@ public abstract partial class ScriptedController : ControllerBase
         float height = Self.MeleeAttack.GlobalPosition.Y;
         return !Hits.WallBetween(this, AtHeight(Self, height), AtHeight(Target, height));
     }
+
+    /// Whether a shot, which is wider than the thin line of sight, would miss all cover. Without
+    /// this a shooter fires into the edge of a block for as long as its target stands behind it.
+    protected bool ShotIsClear() => !ChaseNavigator.IsBlocked(
+        new Vector2(Self.GlobalPosition.X, Self.GlobalPosition.Z),
+        new Vector2(Target.GlobalPosition.X, Target.GlobalPosition.Z),
+        Obstacles.Select(block => block.Grow(ShotClearance)).ToArray());
 
     private static Vector3 AtHeight(Node3D node, float height) =>
         new(node.GlobalPosition.X, height, node.GlobalPosition.Z);

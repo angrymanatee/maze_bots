@@ -20,6 +20,17 @@ public partial class SpawnMarker : Marker3D
         controller = ControllerScene.Instantiate<ControllerBase>();
     }
 
+    /// Swaps in a different controller. Any player it has is removed first.
+    public void UseController(PackedScene scene)
+    {
+        if (player != null)
+        {
+            ClearPlayer();
+        }
+        controller?.QueueFree();
+        controller = scene.Instantiate<ControllerBase>();
+    }
+
     public Player Spawn()
     {
         if (player != null)
